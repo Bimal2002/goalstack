@@ -1,0 +1,65 @@
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+}
+
+// Release signing keys live in keystore.properties (never commit it or the .jks file).
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
+android {
+    namespace = "com.focusup.app"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.focusup.app"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = (project.property("proofVersionCode") as String).toInt()
+        versionName = project.property("proofVersionName") as String
+    }
+
+    signingConfigs {
+        create("release") {
+            if (keystoreProps.isNotEmpty()) {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (keystoreProps.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    // Built-in sounds are played straight from the APK, so they must stay uncompressed.
+    androidResources {
+        noCompress += listOf("wav")
+    }
+
+    sourceSets["main"].assets.srcDirs(layout.buildDirectory.dir("generated/webapp"))
+}
+
+// The app's screens come from ../focusup-app (the same files as the web version).
+val copyWebApp by tasks.registering(Copy::class) {
+    from(rootProject.file("../focusup-app")) {
+        include("index.html", "styles.css", "theme.css", "app.js", "theme.js", "icons.js", "plan.js", "sync.js", "icon.svg", "vendor/**", "models/**", "sounds/**", "fonts/**")
+    }
+    into(layout.buildDirectory.dir("generated/webapp/www"))
+}
+tasks.named("preBuild") { dependsOn(copyWebApp) }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: what Android's own backup copies to the person's Google account.
+     The plan, settings and history live in the WebView's storage and in shared preferences.
+     The PC pairing key (pclink.xml) is left out, so a restored phone pairs again. -->
+<full-backup-content>
+    <include domain="sharedpref" path="." />
+    <exclude domain="sharedpref" path="pclink.xml" />
+    <include domain="root" path="app_webview/" />
+</full-backup-content>

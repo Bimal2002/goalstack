@@ -1,0 +1,17 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+*.log
+.DS_Store
+
+# Google sign-in client for Drive backup
+.env
+.env.local
+
+# Built installers and APKs (attached to GitHub releases instead)
+release/
+*.apk
+google.json
+*.jks
+keystore.properties

@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1017">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Get up. Stay focused. A proof alarm plus a short-video counter and blocker. Everything stays on your phone.">
+  <title>FocusUp</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="theme.css">
+  <script src="theme.js"></script>
+</head>
+<body>
+  <!-- HOME -->
+  <main id="view-home" class="view active">
+    <header class="top">
+      <div class="brand">
+        <img src="icon.svg" alt="" width="38" height="38" style="border-radius:11px">
+        <div><h1>Focus<b>Up</b></h1><div class="greeting" id="greeting">Get up. Stay focused.</div></div>
+      </div>
+      <div class="top-r"><span class="score-pill" id="score-pill" title="Today's score"></span><button class="icon-btn" id="btn-settings" aria-label="Settings"><i data-ico="settings"></i></button></div>
+    </header>
+
+    <section class="today-card" id="today-card"></section>
+
+    <section class="focus-card" id="focus-card"></section>
+
+    <section class="hero" id="next-alarm"></section>
+
+    <section class="stats">
+      <div class="stat"><i data-ico="flame"></i><span id="stat-streak">0</span><small>day streak</small></div>
+      <div class="stat"><i data-ico="sunrise"></i><span id="stat-won">0</span><small>mornings won</small></div>
+      <div class="stat"><i data-ico="clapperboard"></i><span id="stat-under">–</span><small>days under budget (7d)</small></div>
+    </section>
+    <section id="setup-check" class="setup" hidden></section>
+
+    <section>
+      <div class="row-between">
+        <h2>Alarms</h2>
+        <button class="btn small" id="btn-add"><i data-ico="plus"></i>New alarm</button>
+      </div>
+      <ul id="alarm-list" class="alarm-list"></ul>
+      <p id="empty" class="empty"><span class="big"><i data-ico="alarm-clock"></i></span>No alarms yet. Create one and pick the steps that prove you're up.</p>
+    </section>
+
+    <button class="btn primary big" id="btn-arm"><i data-ico="moon"></i>Start night mode</button>
+    <p class="muted small center" id="arm-note">Night mode keeps the screen awake so your alarm can ring. Plug in your phone and leave this app open.</p>
+  </main>
+
+  <!-- EDITOR -->
+  <main id="view-edit" class="view">
+    <header class="top">
+      <button class="icon-btn" id="btn-edit-back" aria-label="Back"><i data-ico="arrow-left"></i></button>
+      <h1 id="edit-title">New alarm</h1>
+      <span></span>
+    </header>
+
+    <label class="field">
+      <input type="time" id="f-time" value="07:00" required aria-label="Alarm time">
+    </label>
+    <label class="field">
+      <span>Label</span>
+      <input type="text" id="f-label" placeholder="Morning routine" maxlength="40">
+    </label>
+    <div class="field">
+      <span>Repeat</span>
+      <div class="days" id="f-days"></div>
+    </div>
+    <div class="field">
+      <span>Alarm sound</span>
+      <button type="button" class="btn sound-btn" id="f-sound"><span id="f-sound-name">Rising tones</span><span class="muted">Change</span></button>
+    </div>
+    <label class="field check">
+      <input type="checkbox" id="f-backup">
+      <span>Backup check 10 minutes later ("Are you still up?")</span>
+    </label>
+
+    <div class="row-between">
+      <h2>Steps to stop the alarm</h2>
+    </div>
+    <ol id="step-list" class="step-list"></ol>
+    <div class="add-steps">
+      <div class="chip-group">Move around the house</div>
+      <button class="chip" data-add="qr"><i data-ico="qr-code"></i>Scan a code</button>
+      <button class="chip" data-add="photo"><i data-ico="camera"></i>Photo of a place</button>
+      <button class="chip" data-add="walk"><i data-ico="footprints"></i>Walk steps</button>
+      <button class="chip" data-add="shake"><i data-ico="vibrate"></i>Shake phone</button>
+      <div class="chip-group">Face &amp; hands (front camera)</div>
+      <button class="chip" data-add="blink"><i data-ico="eye"></i>Blink</button>
+      <button class="chip" data-add="smile"><i data-ico="smile"></i>Smile</button>
+      <button class="chip" data-add="gesture"><i data-ico="hand"></i>Hand gestures</button>
+      <button class="chip" data-add="fingers"><i data-ico="hand-metal"></i>Show fingers</button>
+      <div class="chip-group">Wake up your brain</div>
+      <button class="chip" data-add="math"><i data-ico="calculator"></i>Math</button>
+      <button class="chip" data-add="type"><i data-ico="keyboard"></i>Type a sentence</button>
+    </div>
+
+    <div class="edit-actions">
+      <button class="btn danger" id="btn-delete">Delete</button>
+      <button class="btn" id="btn-test">Test now</button>
+      <button class="btn primary" id="btn-save">Save</button>
+    </div>
+  </main>
+
+  <!-- NIGHT MODE -->
+  <main id="view-armed" class="view night">
+    <div class="moon"><i data-ico="moon"></i></div>
+    <div class="clock" id="armed-clock">--:--</div>
+    <div class="muted" id="armed-next"></div>
+    <p class="muted small" id="armed-wakelock"></p>
+    <button class="btn ghost" id="btn-disarm">Exit night mode</button>
+  </main>
+
+  <!-- RINGING / MISSION -->
+  <main id="view-ring" class="view ring">
+    <div class="ring-head">
+      <div class="clock small" id="ring-clock">--:--</div>
+      <div class="progress" id="ring-progress"></div>
+    </div>
+    <div id="mission" class="mission"></div>
+    <button class="btn ghost" id="btn-earn-cancel" hidden>Cancel</button>
+    <button class="hold-btn" id="btn-emergency"><span>Hold 3s for emergency stop (breaks streak)</span><i></i></button>
+  </main>
+
+  <!-- DONE -->
+  <main id="view-done" class="view done">
+    <div class="sunburst"><i data-ico="sunrise"></i></div>
+    <h1>Morning won</h1>
+    <p id="done-text" class="muted"></p>
+    <button class="btn primary big" id="btn-done">Back to home</button>
+  </main>
+
+  <!-- SETTINGS -->
+  <main id="view-settings" class="view">
+    <header class="top">
+      <button class="icon-btn" id="btn-settings-back" aria-label="Back"><i data-ico="arrow-left"></i></button>
+      <h1>Settings</h1>
+      <span></span>
+    </header>
+    <label class="field">
+      <span>Photo match strictness</span>
+      <input type="range" id="s-strict" min="0.45" max="0.85" step="0.05">
+      <small class="muted" id="s-strict-label"></small>
+    </label>
+    <p class="muted small">Each alarm has its own sound. Pick it, or import a song or ringtone, when you edit the alarm.</p>
+
+    <h2>Appearance</h2>
+    <div class="field"><span>Background</span><div class="swatches" id="s-backdrops"></div></div>
+    <div class="field"><span>Accent colour</span><div class="accents" id="s-accents"></div></div>
+
+    <h2>Your PC</h2>
+    <p class="muted small">Pair with FocusUp Desk to keep tasks, habits and your day score in step, and to let a focus session on the PC lock short videos here. Syncs over your home Wi-Fi only.</p>
+    <button class="btn" id="btn-pc" style="width:100%">Connect to PC</button>
+
+    <h2>Short videos</h2>
+    <button class="btn" id="btn-focus-settings" style="width:100%"><i data-ico="clapperboard"></i>Reel limits, morning lock &amp; earn-it-back</button>
+
+    <h2>Your data</h2>
+    <p class="muted small">Everything (alarms, reference photos, history, reel counts) is stored only on this phone. Nothing is sent anywhere.</p>
+    <div class="edit-actions">
+      <button class="btn" id="btn-export">Export backup</button>
+      <label class="btn">Import backup<input type="file" id="f-import" accept="application/json" hidden></label>
+    </div>
+    <button class="btn danger" id="btn-wipe">Delete all data</button>
+
+    <h2>History</h2>
+    <ul id="history" class="history"></ul>
+    <p class="muted small center" id="s-version"></p>
+  </main>
+
+  <!-- FOCUS LIMITS -->
+  <main id="view-focus" class="view">
+    <header class="top">
+      <button class="icon-btn" id="btn-focus-back" aria-label="Back"><i data-ico="arrow-left"></i></button>
+      <h1>Reel limits</h1>
+      <span></span>
+    </header>
+    <section id="fs-counter" class="setup"></section>
+
+    <label class="field">
+      <span>Daily reel budget</span>
+      <input type="range" id="fs-budget" min="0" max="100" step="5">
+      <small class="muted" id="fs-budget-label"></small>
+    </label>
+    <label class="field check"><input type="checkbox" id="fs-blockover"><span>Block Reels, Shorts and TikTok when I go over my budget</span></label>
+
+    <div class="field">
+      <span>Count and block in</span>
+      <label class="field check"><input type="checkbox" id="fs-app-ig"><span>Instagram Reels (DMs and feed keep working)</span></label>
+      <label class="field check"><input type="checkbox" id="fs-app-yt"><span>YouTube Shorts (normal videos keep working)</span></label>
+      <label class="field check"><input type="checkbox" id="fs-app-tt"><span>TikTok</span></label>
+    </div>
+
+    <h2>Tie it to your alarm</h2>
+    <label class="field check"><input type="checkbox" id="fs-morning"><span>Morning lock: no short videos until my alarm routine is done</span></label>
+    <label class="field">
+      <span>Keep them locked after the routine for</span>
+      <select id="fs-morning-mins"><option value="0">No extra time</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option></select>
+    </label>
+    <label class="field check"><input type="checkbox" id="fs-wind"><span>Wind-down: lock short videos before my next alarm</span></label>
+    <label class="field">
+      <span>Wind-down starts</span>
+      <select id="fs-wind-mins"><option value="30">30 min before the alarm</option><option value="60">1 hour before</option><option value="90">1.5 hours before</option><option value="120">2 hours before</option></select>
+    </label>
+    <p class="muted small">Wind-down uses your next alarm, so set your alarm for tomorrow before bed.</p>
+
+    <h2>Earn it back</h2>
+    <p class="muted small">When short videos are locked by your budget, morning lock or wind-down, you can unlock a little time by proving some effort.</p>
+    <label class="field">
+      <span>What you have to do</span>
+      <select id="fs-earn-step"><option value="walk">Walk 80 steps</option><option value="shake">Shake the phone 40 times</option><option value="math">Solve 3 math problems</option><option value="blink">Blink 8 times (front camera)</option></select>
+    </label>
+    <label class="field">
+      <span>Unlocks</span>
+      <select id="fs-earn-mins"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option></select>
+    </label>
+    <label class="field">
+      <span>At most</span>
+      <select id="fs-earn-max"><option value="0">Never (strict)</option><option value="1">1 time a day</option><option value="2">2 times a day</option><option value="3">3 times a day</option><option value="5">5 times a day</option></select>
+    </label>
+  </main>
+
+  <!-- BLOCKED -->
+  <main id="view-blocked" class="view blocked">
+    <div class="lock-ico"><i data-ico="lock"></i></div>
+    <h1 id="bl-title">Reels are locked</h1>
+    <p class="muted" id="bl-text"></p>
+    <div class="bl-count"><span id="bl-count">0</span><small>short videos today</small></div>
+    <button class="btn primary big" id="bl-earn" hidden></button>
+    <button class="btn big" id="bl-close">Close</button>
+    <p class="muted small center" id="bl-note"></p>
+  </main>
+
+  <!-- MODAL -->
+  <div id="modal" class="modal" hidden>
+    <div class="sheet" id="modal-body"></div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="icons.js"></script>
+  <script src="vendor/jsQR.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="app.js"></script>
+  <script src="plan.js"></script>
+  <script src="sync.js"></script>
+</body>
+</html>
