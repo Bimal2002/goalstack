@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.svg" width="96" alt="GoalStack logo"></p>
+
 # GoalStack
 
 Two apps that work together, with no GoalStack account and no server:
