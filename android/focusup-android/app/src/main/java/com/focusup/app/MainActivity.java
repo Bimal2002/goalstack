@@ -46,6 +46,8 @@ public class MainActivity extends Activity {
     static final String HOST = "appassets.androidplatform.net";
     static final String ORIGIN = "https://" + HOST + "/";
     private static final int REQ_CAMERA = 1, REQ_NOTIFY = 2, REQ_FILE = 3, REQ_SOUND_FILE = 4, REQ_SOUND_SYSTEM = 5;
+    static final int REQ_DRIVE = 6;
+    String pendingDriveId;
 
     WebView web;
     private PermissionRequest pendingPermission;
@@ -474,8 +476,27 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Hand a Google Drive access token (or an error) back to the web screens. */
+    void driveToken(String id, String token, String err) {
+        if (id == null) return;
+        runOnUiThread(() -> web.evaluateJavascript("window.onDriveToken && window.onDriveToken(" + JSONObject.quote(id) + ","
+            + (token == null ? "null" : JSONObject.quote(token)) + "," + (err == null ? "null" : JSONObject.quote(err)) + ")", null));
+    }
+
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
+        if (code == REQ_DRIVE) {
+            String id = pendingDriveId;
+            pendingDriveId = null;
+            try {
+                com.google.android.gms.auth.api.identity.AuthorizationResult r =
+                    com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data);
+                driveToken(id, r.getAccessToken(), null);
+            } catch (Exception e) {
+                driveToken(id, null, result == RESULT_CANCELED ? "cancelled" : String.valueOf(e.getMessage()));
+            }
+            return;
+        }
         if (code == REQ_FILE && fileCallback != null) {
             fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
             fileCallback = null;

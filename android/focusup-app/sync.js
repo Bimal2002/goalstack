@@ -22,8 +22,24 @@ function savePc() {
 }
 
 function deviceId() {
-  if (!pc.device) { pc.device = newId(); savePc(); }
-  return pc.device;
+  let id = load('focusup.device', null) || pc?.device;
+  if (!id) id = newId();
+  save('focusup.device', id);
+  if (pc && pc.device !== id) { pc.device = id; savePc(); }
+  return id;
+}
+
+/** What the phone sends the PC (over Wi-Fi or through Drive): changes since `since`. */
+function syncBody(since) {
+  const r = focusReport();
+  return {
+    v: 1,
+    device: { id: deviceId(), name: nativeCall('deviceName') || 'Phone' },
+    goals: plan.goals.filter(g => !since || g.mod > since - 5 * 60000),
+    deleted: Object.fromEntries(Object.entries(plan.deleted).filter(([, t]) => !since || t > since - 5 * 60000)),
+    phoneDays: phoneDaysForSync(),
+    focusUntil: r?.focusUntil && r.focusUntil > Date.now() ? r.focusUntil : undefined,
+  };
 }
 
 function syncStatusLine() {
@@ -65,17 +81,7 @@ function phoneDaysForSync() {
 async function syncNow(manual = false) {
   if (!pc || !pc.key || syncing) return false;
   syncing = true;
-  const since = pc.lastSync || 0;
-  const r = focusReport();
-  const body = {
-    v: 1,
-    device: { id: deviceId(), name: nativeCall('deviceName') || 'Phone' },
-    goals: plan.goals.filter(g => !since || g.mod > since - 5 * 60000),
-    deleted: Object.fromEntries(Object.entries(plan.deleted).filter(([, t]) => !since || t > since - 5 * 60000)),
-    phoneDays: phoneDaysForSync(),
-    focusUntil: r?.focusUntil && r.focusUntil > Date.now() ? r.focusUntil : undefined,
-  };
-  const res = await pcRequest(body);
+  const res = await pcRequest(syncBody(pc.lastSync || 0));
   syncing = false;
   if (res.status !== 200) {
     pc.error = res.status === 401 ? 'unpaired' : 'unreachable';
@@ -178,8 +184,118 @@ $('#btn-pc')?.addEventListener('click', openPcSheet);
 renderPcRow();
 if (pc) nativeCall('pcConfig', pc.host, pc.port, pc.key);
 
+// ---------- Sync through Google Drive (works away from home Wi-Fi) ----------
+// The phone writes its changes to a file in the app's hidden Drive folder, and reads the
+// file GoalStack on the PC writes back. Same Google account and Google project on both.
+const DRIVE_KEY = 'focusup.drive';
+const DRIVE_API = 'https://www.googleapis.com/drive/v3';
+const DRIVE_UP = 'https://www.googleapis.com/upload/drive/v3';
+const PHONE_FILE = 'goalstack-sync-phone.json', PC_FILE = 'goalstack-sync-pc.json';
+let drive = load(DRIVE_KEY, null) || { on: false };
+let driveBusy = false, driveTok = null;
+const tokenCbs = {};
+function saveDrive() { save(DRIVE_KEY, drive); }
+
+window.onDriveToken = (id, token, err) => { const cb = tokenCbs[id]; delete tokenCbs[id]; if (cb) cb(token, err); };
+function driveToken(interactive) {
+  if (driveTok && Date.now() < driveTok.until) return Promise.resolve(driveTok.token);
+  return new Promise((resolve, reject) => {
+    if (!NATIVE || typeof NATIVE.driveAuth !== 'function') { reject(new Error('Drive sync works in the Android app.')); return; }
+    const id = newId();
+    tokenCbs[id] = (token, err) => {
+      if (!token) { reject(new Error(err || 'Google did not allow it.')); return; }
+      driveTok = { token, until: Date.now() + 45 * 60000 };
+      resolve(token);
+    };
+    nativeCall('driveAuth', id, !!interactive);
+  });
+}
+async function driveFetch(url, init = {}, interactive = false) {
+  const tok = await driveToken(interactive);
+  const r = await fetch(url, { ...init, headers: { ...(init.headers || {}), Authorization: 'Bearer ' + tok } });
+  if (r.status === 401) driveTok = null;
+  if (!r.ok) {
+    let m = 'Drive error ' + r.status;
+    try { m = (await r.json()).error?.message || m; } catch { /* not JSON */ }
+    throw new Error(m);
+  }
+  return r;
+}
+async function driveSyncNow(manual = false) {
+  if (!drive.on || driveBusy || !navigator.onLine) return false;
+  driveBusy = true;
+  try {
+    const q = new URLSearchParams({ spaces: 'appDataFolder', q: `name='${PHONE_FILE}' or name='${PC_FILE}'`, fields: 'files(id,name,modifiedTime)', pageSize: '10' });
+    const files = (await (await driveFetch(`${DRIVE_API}/files?${q}`, {}, manual)).json()).files || [];
+    const mine = files.find(f => f.name === PHONE_FILE), theirs = files.find(f => f.name === PC_FILE);
+    // 1. What the PC wrote, if it is new.
+    if (theirs && theirs.modifiedTime !== drive.pcMod) {
+      const reply = await (await driveFetch(`${DRIVE_API}/files/${theirs.id}?alt=media`)).json();
+      if (reply && reply.v === 1 && !reply.error) {
+        // Drive is slower than Wi-Fi: don't start a focus from an old file.
+        if (Number.isFinite(reply.now) && Date.now() - reply.now > 10 * 60000) delete reply.focusUntil;
+        applyReply(reply);
+        savePlan(); renderToday();
+      }
+      drive.pcMod = theirs.modifiedTime;
+    }
+    // 2. Our changes for the PC (the whole recent state is small; send it all so nothing is missed).
+    const json = JSON.stringify({ ...syncBody(0), at: Date.now() });
+    if (mine) {
+      await driveFetch(`${DRIVE_UP}/files/${mine.id}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: json });
+    } else {
+      const b = 'gs' + newId();
+      const body = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: PHONE_FILE, parents: ['appDataFolder'], mimeType: 'application/json' })}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${json}\r\n--${b}--`;
+      await driveFetch(`${DRIVE_UP}/files?uploadType=multipart`, { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${b}` }, body });
+    }
+    drive.lastOk = Date.now(); drive.error = '';
+    saveDrive(); renderDriveRow();
+    if (manual) toast('Synced through Google Drive.');
+    return true;
+  } catch (e) {
+    drive.error = e.message === 'needs_signin' ? 'Sign in again to keep syncing.' : e.message;
+    saveDrive(); renderDriveRow();
+    if (manual) toast(drive.error);
+    return false;
+  } finally {
+    driveBusy = false;
+  }
+}
+function renderDriveRow() {
+  const b = $('#btn-drive'), line = $('#drive-line');
+  if (!b) return;
+  b.innerHTML = `${icon('refresh-cw')}${drive.on ? 'Drive sync is on' : 'Sync through Google Drive'}`;
+  if (line) line.textContent = drive.on
+    ? (drive.error ? `Drive sync: ${drive.error}` : drive.lastOk ? `Synced through Drive ${agoText(drive.lastOk)}. Works away from home Wi-Fi too.` : 'Waiting for the first Drive sync.')
+    : 'Keeps the phone and PC in step through a hidden folder in your own Google Drive, when they are not on the same Wi-Fi. Turn it on in GoalStack on the PC too.';
+}
+function openDriveSheet() {
+  const body = openModal(`
+    <h2>Sync through Google Drive</h2>
+    <p class="muted small">GoalStack saves a small sync file in a hidden app folder in your Google Drive. It can't see your other files, and there is no GoalStack server. Use the same Google account as GoalStack on your PC, and turn on Drive backup there.</p>
+    ${drive.on && drive.error ? `<p class="small warn">${esc(drive.error)}</p>` : ''}
+    <div class="edit-actions">
+      ${drive.on ? '<button class="btn danger" id="dr-off">Turn off</button><button class="btn primary" id="dr-sync">Sync now</button>' : '<button class="btn" id="dr-cancel">Cancel</button><button class="btn primary" id="dr-on">Sign in with Google</button>'}
+    </div>`);
+  const q = s => body.querySelector(s);
+  if (q('#dr-cancel')) q('#dr-cancel').onclick = closeModal;
+  if (q('#dr-on')) q('#dr-on').onclick = async () => {
+    try {
+      await driveToken(true);
+      drive = { on: true }; saveDrive(); closeModal();
+      await driveSyncNow(true);
+    } catch (e) { toast(e.message === 'cancelled' ? 'Sign-in cancelled.' : `Couldn't sign in: ${e.message}`); }
+  };
+  if (q('#dr-sync')) q('#dr-sync').onclick = async () => { closeModal(); await driveSyncNow(true); };
+  if (q('#dr-off')) q('#dr-off').onclick = () => { drive = { on: false }; driveTok = null; saveDrive(); nativeCall('driveSignOut'); closeModal(); renderDriveRow(); toast('Drive sync is off.'); };
+}
+$('#btn-drive')?.addEventListener('click', openDriveSheet);
+renderDriveRow();
+
 // Sync when the app opens or comes back, and every 3 minutes while it is open.
+// Wi-Fi first; Drive too when it is on (both are safe to run: the newer change wins).
+function syncAll() { syncNow(false); driveSyncNow(false); }
 const proofNativeResumeBefore = window.proofNativeResume;
-window.proofNativeResume = () => { if (proofNativeResumeBefore) proofNativeResumeBefore(); syncNow(false); };
-setInterval(() => { if (document.visibilityState === 'visible') syncNow(false); }, 180000);
-syncNow(false);
+window.proofNativeResume = () => { if (proofNativeResumeBefore) proofNativeResumeBefore(); syncAll(); };
+setInterval(() => { if (document.visibilityState === 'visible') syncAll(); }, 180000);
+syncAll();

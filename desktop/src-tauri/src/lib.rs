@@ -134,10 +134,60 @@ fn minimize_foreground(exe: String) {
     let _ = exe;
 }
 
+/// Set a picture as the real Windows desktop wallpaper. The picture is copied into the app's data
+/// folder first, so it stays even if the original is moved, and it stays after GoalStack closes.
+#[tauri::command]
+fn set_windows_wallpaper(app: AppHandle, path: String) -> Result<(), String> {
+    let src = std::path::PathBuf::from(&path);
+    let ext = src.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    if !["jpg", "jpeg", "png", "bmp", "webp"].contains(&ext.as_str()) {
+        return Err("Choose a JPG, PNG, BMP or WebP picture.".into());
+    }
+    if !src.is_file() {
+        return Err("That picture could not be found.".into());
+    }
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("wallpaper");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    // A new name each time: Windows caches the picture by path.
+    if let Ok(rd) = std::fs::read_dir(&dir) {
+        for e in rd.flatten() {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let dest = dir.join(format!("goalstack-{stamp}.{ext}"));
+    std::fs::copy(&src, &dest).map_err(|e| format!("Could not copy the picture: {e}"))?;
+    #[cfg(windows)]
+    {
+        win::set_system_wallpaper(&dest.to_string_lossy())
+    }
+    #[cfg(not(windows))]
+    {
+        Ok(())
+    }
+}
+
+/// Set a still picture made in the app (a GoalStack scene, as a base64 JPEG or PNG) as the Windows wallpaper.
+#[tauri::command]
+fn set_windows_wallpaper_image(app: AppHandle, data: String, ext: String) -> Result<(), String> {
+    use base64::Engine;
+    let ext = if ext == "png" { "png" } else { "jpg" };
+    let bytes = base64::engine::general_purpose::STANDARD.decode(data.as_bytes()).map_err(|e| format!("Bad picture data: {e}"))?;
+    if bytes.len() > 40 * 1024 * 1024 {
+        return Err("Picture too large.".into());
+    }
+    let tmp = app.path().app_data_dir().map_err(|e| e.to_string())?.join(format!("scene-still.{ext}"));
+    std::fs::write(&tmp, &bytes).map_err(|e| e.to_string())?;
+    let r = set_windows_wallpaper(app, tmp.to_string_lossy().into_owned());
+    let _ = std::fs::remove_file(&tmp);
+    r
+}
+
 /// Turn the animated wallpaper on or off: one borderless window per monitor,
 /// placed in the desktop layer behind the icons.
 #[tauri::command]
-fn wallpaper_set(app: AppHandle, enable: bool) -> Result<(), String> {
+// async: building a webview window inside a synchronous command deadlocks on Windows.
+async fn wallpaper_set(app: AppHandle, enable: bool) -> Result<(), String> {
     for (label, w) in app.webview_windows() {
         if label.starts_with("wallpaper-") {
             let _ = w.destroy();
@@ -171,8 +221,21 @@ fn wallpaper_set(app: AppHandle, enable: bool) -> Result<(), String> {
         #[cfg(windows)]
         {
             let hwnd = w.hwnd().map_err(|e| e.to_string())?;
-            win::attach_to_desktop(hwnd.0 as isize, pos.x, pos.y, size.width as i32, size.height as i32)?;
+            if let Err(e) = win::attach_to_desktop(hwnd.0 as isize, pos.x, pos.y, size.width as i32, size.height as i32) {
+                eprintln!("wallpaper: attach failed: {e}");
+                return Err(e);
+            }
+            // Show on the main thread, then lower it below the icons there too: a show queued
+            // from this command thread would otherwise run later and raise it above the icons.
+            let raw = hwnd.0 as isize;
+            let w2 = w.clone();
+            let _ = app.run_on_main_thread(move || {
+                let _ = w2.show();
+                win::lower_below_icons(raw);
+            });
+            eprintln!("wallpaper: attached monitor {i}");
         }
+        #[cfg(not(windows))]
         let _ = w.show();
     }
     Ok(())
@@ -222,6 +285,8 @@ pub fn run() {
             wallpaper_set,
             widget_to_desktop,
             foreground_site,
+            set_windows_wallpaper,
+            set_windows_wallpaper_image,
             google::oauth_start,
             google::oauth_wait,
             google::open_google_signin,

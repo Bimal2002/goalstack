@@ -9,7 +9,8 @@
 //   focusup-desk-YYYY-MM-DD.json   one copy per day, the last 14 kept
 
 import { AppState, migrate } from "./model";
-import { getState, replaceState } from "./store";
+import { getState, replaceState, update } from "./store";
+import { mergeFromPhone, replyFor, type SyncRequest } from "./phone";
 import { invoke, isTauri } from "./platform";
 
 const SCOPE = "https://www.googleapis.com/auth/drive.appdata";
@@ -33,6 +34,11 @@ export interface DriveInfo {
   auto?: boolean;
   lastBackup?: number;
   lastError?: string;
+  /** Sync with the phone through Drive (default on once Drive is connected). */
+  phoneSync?: boolean;
+  /** modifiedTime of the last phone sync file merged here. */
+  phoneMod?: string;
+  lastPhoneSync?: number;
 }
 export interface DriveFile { id: string; name: string; modifiedTime: string; size?: string }
 
@@ -255,6 +261,59 @@ export async function setAutoBackup(on: boolean) {
   await save({ auto: on });
 }
 
+// ---------- Phone sync through Drive ----------
+// The phone writes goalstack-sync-phone.json (the same body it sends over Wi-Fi), and this app
+// answers with goalstack-sync-pc.json (the same reply). Both live in the hidden app folder.
+const PHONE_FILE = "goalstack-sync-phone.json";
+const PC_FILE = "goalstack-sync-pc.json";
+let phoneBusy = false;
+let lastReplyJson = "";
+
+async function readText(id: string): Promise<string> {
+  return api<string>(`${API}/files/${id}?alt=media`);
+}
+
+export async function setPhoneSync(on: boolean) {
+  await save({ phoneSync: on });
+  if (on) void phoneSyncNow();
+}
+
+export async function phoneSyncNow(): Promise<void> {
+  if (phoneBusy || !driveConnected() || info.phoneSync === false) return;
+  phoneBusy = true;
+  try {
+    const q = new URLSearchParams({ spaces: "appDataFolder", q: `name='${PHONE_FILE}' or name='${PC_FILE}'`, fields: "files(id,name,modifiedTime)", pageSize: "10" });
+    const files = (await api<{ files: DriveFile[] }>(`${API}/files?${q}`)).files ?? [];
+    const phoneF = files.find((f) => f.name === PHONE_FILE);
+    const pcF = files.find((f) => f.name === PC_FILE);
+    let merged = false;
+    if (phoneF && phoneF.modifiedTime !== info.phoneMod) {
+      try {
+        const req = JSON.parse(await readText(phoneF.id)) as SyncRequest;
+        if (req && req.v === 1) {
+          // A focus session from an old file must not start here.
+          delete (req as { focusUntil?: number }).focusUntil;
+          update((s) => mergeFromPhone(s, req));
+          merged = true;
+        }
+      } catch {
+        /* a half-written or foreign file: skip it */
+      }
+      await save({ phoneMod: phoneF.modifiedTime, ...(merged ? { lastPhoneSync: Date.now() } : {}) });
+    }
+    const json = JSON.stringify(replyFor(getState()));
+    // Only write when something the phone sees changed (ignore the clock in "now").
+    const cmp = json.replace(/"now":\d+,/, "");
+    if (!pcF || cmp !== lastReplyJson || merged) {
+      if (pcF) await updateFile(pcF.id, json);
+      else await createFile(PC_FILE, json);
+      lastReplyJson = cmp;
+    }
+  } finally {
+    phoneBusy = false;
+  }
+}
+
 /** Back up automatically every 10 minutes when something changed. Main window only. */
 export async function startDriveSync() {
   if (!isTauri) return;
@@ -266,4 +325,11 @@ export async function startDriveSync() {
   };
   window.setTimeout(tick, 60 * 1000);
   window.setInterval(tick, AUTO_EVERY_MS);
+  // Phone sync through Drive: every 3 minutes while connected and online.
+  const phoneTick = () => {
+    if (!driveConnected() || info.phoneSync === false || !navigator.onLine) return;
+    phoneSyncNow().catch(() => {});
+  };
+  window.setTimeout(phoneTick, 20 * 1000);
+  window.setInterval(phoneTick, 3 * 60 * 1000);
 }

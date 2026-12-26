@@ -34,7 +34,7 @@ interface PhoneGoal {
   mod: number;
 }
 
-interface SyncRequest {
+export interface SyncRequest {
   v: 1;
   device: { id: string; name?: string };
   goals?: PhoneGoal[];

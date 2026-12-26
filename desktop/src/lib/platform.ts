@@ -151,6 +151,26 @@ export async function pickMedia(kind: "video" | "image"): Promise<string | null>
   });
 }
 
+/** Ask for a picture and return its path on disk (Windows app only). */
+export async function pickImagePath(): Promise<string | null> {
+  if (!isTauri) return null;
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const path = await open({ multiple: false, filters: [{ name: "Picture", extensions: ["jpg", "jpeg", "png", "bmp", "webp"] }] });
+  return !path || Array.isArray(path) ? null : path;
+}
+
+/** Make a picture the real Windows desktop wallpaper (it stays after the app closes). */
+export async function setWindowsWallpaper(path: string): Promise<void> {
+  await invoke("set_windows_wallpaper", { path });
+}
+
+/** Make a still picture made in the app (a data: URL) the Windows wallpaper. */
+export async function setWindowsWallpaperImage(dataUrl: string): Promise<void> {
+  const m = /^data:image\/(png|jpeg);base64,(.*)$/.exec(dataUrl);
+  if (!m) throw new Error("Could not make the picture.");
+  await invoke("set_windows_wallpaper_image", { data: m[2], ext: m[1] === "png" ? "png" : "jpg" });
+}
+
 export async function setAutostart(on: boolean) {
   if (!isTauri) return;
   const a = await import("@tauri-apps/plugin-autostart");

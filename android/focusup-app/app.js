@@ -1279,6 +1279,7 @@ function renderFocusCard() {
       : '<button class="btn small" data-act="focus">' + icon('target') + 'Focus 30 min</button>';
     if (canEarn(r)) actions += `<button class="btn small primary" data-act="earn">Earn ${focusRules.earnMins} min</button>`;
   }
+  actions += '<button class="btn small ghost" data-act="sounds">Sounds</button>';
   actions += '<button class="btn small ghost" data-act="limits">Limits</button>';
   box.innerHTML = `
     <div class="fc-main">
@@ -1299,8 +1300,9 @@ $('#focus-card').addEventListener('click', e => {
   const act = e.target.closest('[data-act]')?.dataset.act;
   if (act === 'enable') setupBlocking();
   else if (act === 'a11y') nativeCall('fix', 'accessibility');
-  else if (act === 'focus') { nativeCall('focusFor', 30); toast('Focus on: short videos are locked for 30 minutes.'); renderFocusCard(); }
-  else if (act === 'unfocus') { nativeCall('focusFor', 0); renderFocusCard(); }
+  else if (act === 'focus') { nativeCall('focusFor', 30); toast('Focus on: short videos are locked for 30 minutes.'); renderFocusCard(); if (typeof noiseFocusStarted === 'function') noiseFocusStarted(); }
+  else if (act === 'unfocus') { nativeCall('focusFor', 0); renderFocusCard(); if (typeof noiseFocusEnded === 'function') noiseFocusEnded(); }
+  else if (act === 'sounds') { if (typeof openNoiseSheet === 'function') openNoiseSheet(); }
   else if (act === 'earn') earnTime();
   else if (act === 'limits') openFocusSettings();
 });

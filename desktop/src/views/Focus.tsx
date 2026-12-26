@@ -4,6 +4,8 @@ import { addDays, dayKey, fmtClock, periodKey } from "../lib/dates";
 import { focusMinutesOn } from "../lib/progress";
 import { pauseTimer, phaseLength, resumeTimer, startFocus, stopTimer, timerRemaining } from "../lib/actions";
 import { Ring, Section } from "../components/ui";
+import { useEffect, useState } from "react";
+import { FOCUS_SOUNDS, FocusSoundKind, onNoiseChange, playNoise, playingNoise, setNoiseManual, setNoiseVolume, stopNoise } from "../lib/focusSound";
 
 const MODES: { id: TimerMode; label: string; sub: string }[] = [
   { id: "pomodoro", label: "Pomodoro", sub: "25 / 5, long break every 4" },
@@ -121,6 +123,8 @@ export function Focus() {
         </Section>
       </div>
 
+      <FocusSounds />
+
       <Section title="Focus guard">
         <div className="card form">
           <label className="inline">
@@ -150,5 +154,54 @@ export function Focus() {
         </div>
       </Section>
     </div>
+  );
+}
+
+function FocusSounds() {
+  const s = useAppState();
+  const fs = s.settings.focusSound ?? { kind: "brown" as FocusSoundKind, volume: 0.5, auto: false };
+  const [playing, setPlaying] = useState(playingNoise());
+  useEffect(() => onNoiseChange(() => setPlaying(playingNoise())), []);
+  const save = (patch: Partial<typeof fs>) => update((d) => void (d.settings.focusSound = { ...fs, ...patch }));
+  const pick = (kind: FocusSoundKind) => {
+    save({ kind });
+    if (playing) playNoise(kind, fs.volume);
+  };
+  return (
+    <Section title="Focus sounds">
+      <div className="card form">
+        <div className="muted small">Steady background sound that covers voices, traffic and other noise around you. Made by the app, so it works offline.</div>
+        <div className="sound-grid">
+          {FOCUS_SOUNDS.map((x) => (
+            <button key={x.id} className={`sound-tile ${fs.kind === x.id ? "on" : ""}`} onClick={() => pick(x.id)}>
+              <b>{x.label}</b>
+              <span className="muted small">{x.desc}</span>
+            </button>
+          ))}
+        </div>
+        <div className="row-inline">
+          <button
+            className={`btn ${playing ? "" : "accent"}`}
+            onClick={() => {
+              if (playing) stopNoise();
+              else {
+                setNoiseManual(true);
+                playNoise(fs.kind, fs.volume);
+              }
+            }}
+          >
+            {playing ? "Stop" : "Play"}
+          </button>
+          <label className="grow">
+            Volume
+            <input type="range" min={0} max={1} step={0.01} value={fs.volume} onChange={(e) => { const v = Number(e.target.value); save({ volume: v }); setNoiseVolume(v); }} />
+          </label>
+        </div>
+        <label className="inline">
+          <input type="checkbox" checked={fs.auto} onChange={(e) => save({ auto: e.target.checked })} />
+          Play it by itself during focus sessions, and pause it for breaks
+        </label>
+      </div>
+    </Section>
   );
 }

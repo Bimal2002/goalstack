@@ -136,6 +136,8 @@ export interface WallpaperSettings {
   scene: SceneId;
   videoSrc?: string;
   photoSrc?: string;
+  /** Path on disk of the chosen photo, so it can also be set as the Windows wallpaper. */
+  photoPath?: string;
   photoMotion: "kenburns" | "parallax" | "sparkle";
   byTimeOfDay: boolean;
   timeScenes: { morning: SceneId; day: SceneId; evening: SceneId; night: SceneId };
@@ -190,6 +192,8 @@ export interface Settings {
   distracting: string[];
   /** Websites the focus guard pauses during focus (matched against the browser's page title). */
   blockedSites: string[];
+  /** Background sound for focus (generated noise). auto = play during focus sessions. */
+  focusSound?: { kind: "white" | "pink" | "brown" | "rain" | "ocean"; volume: number; auto: boolean };
   startWithWindows: boolean;
   quickAddHotkey: string;
   focusHotkey: string;

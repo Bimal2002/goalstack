@@ -777,3 +777,12 @@ body[data-window="main"], :root[data-theme="light"] body[data-window="main"] {
 .wb-chips { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
 .wb-chip { padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line2); background: none; color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
 .wb-chip.on { background: color-mix(in srgb, #b7a8f0 25%, transparent); border-color: #b7a8f0; }
+.win-scenes { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Focus sounds */
+.sound-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.sound-tile { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line2); background: var(--card2); color: var(--text); font: inherit; cursor: pointer; }
+.sound-tile:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--line2)); }
+.sound-tile.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card2)); }
+.row-inline .grow { flex: 1; display: flex; align-items: center; gap: 10px; }
+.row-inline .grow input { flex: 1; }

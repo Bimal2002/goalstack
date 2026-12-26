@@ -19,7 +19,7 @@ use windows::Win32::System::Threading::{
 use windows::Win32::UI::WindowsAndMessaging::{
     FindWindowExW, FindWindowW, GetClassNameW, GetForegroundWindow, GetSystemMetrics, GetWindowRect,
     GetWindowThreadProcessId, SendMessageTimeoutW, SetParent, SetWindowPos, ShowWindow, SystemParametersInfoW,
-    SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SMTO_NORMAL, SPI_SETDESKWALLPAPER, SWP_NOACTIVATE, SWP_NOMOVE,
+    SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SMTO_NORMAL, SPI_SETDESKWALLPAPER, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOZORDER,
     SWP_NOSIZE, SWP_SHOWWINDOW, SW_MINIMIZE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
 };
 
@@ -56,11 +56,17 @@ pub fn attach_to_desktop(raw_hwnd: isize, x: i32, y: i32, width: i32, height: i3
         // Windows 11 24H2 and later: WorkerW is a child of Progman.
         if let Ok(inner) = FindWindowExW(Some(progman), None, w!("WorkerW"), PCWSTR::null()) {
             let defview = FindWindowExW(Some(progman), None, w!("SHELLDLL_DefView"), PCWSTR::null()).ok();
+            // Make it a real child window so it can sit between the icons and the WorkerW.
+            {
+                use windows::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, SetWindowLongPtrW, GWL_STYLE, WS_CHILD, WS_POPUP};
+                let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+                SetWindowLongPtrW(hwnd, GWL_STYLE, (style & !(WS_POPUP.0 as isize)) | WS_CHILD.0 as isize);
+            }
             SetParent(hwnd, Some(progman)).map_err(|e| format!("SetParent failed: {e}"))?;
-            // Our window goes just below the icons, and the WorkerW below us.
-            let _ = SetWindowPos(hwnd, defview, 0, 0, width, height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
-            let _ = SetWindowPos(inner, Some(hwnd), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             place_in_parent(hwnd, x, y, width, height);
+            // Our window goes just below the icons, and the WorkerW below us.
+            let _ = SetWindowPos(hwnd, defview, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            let _ = SetWindowPos(inner, Some(hwnd), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             return Ok(());
         }
 
@@ -82,17 +88,66 @@ pub fn attach_to_desktop(raw_hwnd: isize, x: i32, y: i32, width: i32, height: i3
     Ok(())
 }
 
+/// Put an attached wallpaper window back between the icons (above) and the WorkerW (below).
+/// Showing a window raises it to the top, so this runs after every show.
+pub fn lower_below_icons(raw_hwnd: isize) {
+    let hwnd = hwnd_from(raw_hwnd);
+    unsafe {
+        let Ok(progman) = FindWindowW(w!("Progman"), PCWSTR::null()) else { return };
+        let Ok(defview) = FindWindowExW(Some(progman), None, w!("SHELLDLL_DefView"), PCWSTR::null()) else { return };
+        let _ = SetWindowPos(hwnd, Some(defview), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        if let Ok(inner) = FindWindowExW(Some(progman), None, w!("WorkerW"), PCWSTR::null()) {
+            let _ = SetWindowPos(inner, Some(hwnd), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+    }
+}
+
 /// Child window coordinates are relative to the virtual screen's top-left corner.
 unsafe fn place_in_parent(hwnd: HWND, x: i32, y: i32, width: i32, height: i32) {
     let vx = GetSystemMetrics(SM_XVIRTUALSCREEN);
     let vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
-    let _ = SetWindowPos(hwnd, None, x - vx, y - vy, width, height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    let _ = SetWindowPos(hwnd, None, x - vx, y - vy, width, height, SWP_NOACTIVATE | SWP_NOZORDER | SWP_SHOWWINDOW);
 }
 
-/// Re-apply the normal wallpaper so no frozen frame is left behind.
-pub fn refresh_wallpaper() {
+/// The picture Windows currently uses as the desktop wallpaper.
+pub fn current_wallpaper() -> Option<String> {
+    let mut buf = [0u16; 1024];
     unsafe {
-        let _ = SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, None, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0));
+        SystemParametersInfoW(
+            windows::Win32::UI::WindowsAndMessaging::SPI_GETDESKWALLPAPER,
+            buf.len() as u32,
+            Some(buf.as_mut_ptr() as *mut c_void),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+        .ok()?;
+    }
+    let n = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    let p = String::from_utf16_lossy(&buf[..n]);
+    if p.is_empty() { None } else { Some(p) }
+}
+
+/// Make Windows use `path` (a full path to a picture) as the desktop wallpaper, and remember it.
+pub fn set_system_wallpaper(path: &str) -> Result<(), String> {
+    let mut wide: Vec<u16> = path.encode_utf16().chain(std::iter::once(0)).collect();
+    unsafe {
+        SystemParametersInfoW(
+            SPI_SETDESKWALLPAPER,
+            0,
+            Some(wide.as_mut_ptr() as *mut c_void),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0x01 | 0x02), // SPIF_UPDATEINIFILE | SPIF_SENDCHANGE
+        )
+        .map_err(|e| format!("Windows did not accept the picture: {e}"))
+    }
+}
+
+/// Repaint the user's own wallpaper so no frozen frame of the animated one is left behind.
+/// (Passing no picture here would reset Windows to its default wallpaper, so re-apply the current one.)
+pub fn refresh_wallpaper() {
+    if let Some(p) = current_wallpaper() {
+        let mut wide: Vec<u16> = p.encode_utf16().chain(std::iter::once(0)).collect();
+        unsafe {
+            let _ = SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, Some(wide.as_mut_ptr() as *mut c_void), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0));
+        }
     }
 }
 

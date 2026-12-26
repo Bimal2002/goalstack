@@ -58,8 +58,13 @@ android {
 // The app's screens come from ../focusup-app (the same files as the web version).
 val copyWebApp by tasks.registering(Copy::class) {
     from(rootProject.file("../focusup-app")) {
-        include("index.html", "styles.css", "theme.css", "app.js", "theme.js", "icons.js", "plan.js", "sync.js", "icon.svg", "vendor/**", "models/**", "sounds/**", "fonts/**")
+        include("index.html", "styles.css", "theme.css", "app.js", "theme.js", "icons.js", "plan.js", "sync.js", "noise.js", "icon.svg", "vendor/**", "models/**", "sounds/**", "fonts/**")
     }
     into(layout.buildDirectory.dir("generated/webapp/www"))
 }
 tasks.named("preBuild") { dependsOn(copyWebApp) }
+
+dependencies {
+    // Google sign-in for the optional Drive sync (only the drive.appdata scope: a hidden app folder).
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
+}

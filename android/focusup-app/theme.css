@@ -187,3 +187,8 @@ ul.disc li { padding-left: 2px; }
 .proof-strip figure { margin: 0; }
 .proof-strip img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; }
 .proof-strip figcaption { font-size: 11px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+/* Focus sounds */
+.noise-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 12px; }
+.noise-tile { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 12px; border-radius: 14px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: var(--card2, rgba(255,255,255,.04)); color: inherit; font: inherit; }
+.noise-tile.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }

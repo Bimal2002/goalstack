@@ -135,6 +135,13 @@ Google needs to know which app is asking, so you create a free sign-in client on
 
    then rebuild. For a desktop app Google does not treat this secret as truly secret, but keep `.env` out of git.
 6. Click **Connect Google Drive**. Your browser opens Google's sign-in page; after you allow access, the browser shows "Google Drive is connected" and the first backup runs.
+7. **For phone sync through Drive** (same project, one more client): Credentials > **Create credentials > OAuth client ID** > Application type **Android**.
+   - Package name: `com.focusup.app` (the app's internal id; it stays the same after the GoalStack rename).
+   - SHA-1 certificate fingerprint: `90:5B:60:F4:7B:A7:48:26:C0:97:AC:8C:55:05:00:C2:03:18:99:B6` (the fingerprint of the release key that signs the published APK; it is public, not a secret). If you ever sign with a different key, get its fingerprint with `keytool -list -v -keystore focusup-release.jks`.
+   - Nothing needs to be copied into the phone app: Google recognises it by package name and fingerprint.
+   - On the phone, open Settings > **Sync through Google Drive** and sign in with the **same Google account** (it must also be a test user). On the PC, keep "Sync with my phone through Drive" on under Settings > Google Drive backup.
+
+Both apps then share the hidden app folder of this project: the phone writes `goalstack-sync-phone.json` and the PC answers with `goalstack-sync-pc.json` every 3 minutes, so tasks, habits, focus and the day score stay in step away from home Wi-Fi. Wi-Fi sync keeps working without any of this.
 
 The sign-in is stored in `google.json` in the app's data folder. It is never included in exports or in the copies sent to Drive, and the phone pairing key is blanked in those copies too.
 

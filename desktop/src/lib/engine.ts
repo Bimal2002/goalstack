@@ -9,6 +9,7 @@ import { completePhase, quickAdd, startFocus, timerRemaining, toggleFocus } from
 import { addDays, dayKey, fmtClock, hhmm } from "./dates";
 import { dayScore } from "./progress";
 import { playSound } from "./sound";
+import { noiseManual, playNoise, playingNoise, stopNoise } from "./focusSound";
 import {
   foregroundApp, foregroundSite,
   invoke,
@@ -102,6 +103,7 @@ function fireAlarm(a: Alarm, now: Date) {
   }
 }
 
+let autoNoise = false;
 function tick() {
   const s = getState();
   const now = new Date();
@@ -119,6 +121,18 @@ function tick() {
     } else {
       notify("Break over", "Ready for the next focus session?");
     }
+  }
+
+  // Focus sound: plays by itself during focus sessions, stops for breaks.
+  const fs = getState().settings.focusSound;
+  const tt = getState().timer;
+  const inFocus = tt.running && !tt.paused && tt.phase === "focus";
+  if (fs?.auto && inFocus) {
+    if (playingNoise() !== fs.kind) playNoise(fs.kind, fs.volume);
+    autoNoise = true;
+  } else if (autoNoise) {
+    autoNoise = false;
+    if (!noiseManual()) stopNoise();
   }
 
   // Alarms.

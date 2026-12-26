@@ -193,6 +193,51 @@ public final class ProofBridge {
         ui(new Runnable() { @Override public void run() { act.goHome(); } });
     }
 
+    // ---------- Google Drive sync (optional) ----------
+    /**
+     * Ask Google for a Drive access token limited to the app's hidden folder (drive.appdata).
+     * interactive=false never shows a screen: it fails with "needs_signin" if the user has not agreed yet.
+     */
+    @JavascriptInterface
+    public void driveAuth(final String id, final boolean interactive) {
+        act.runOnUiThread(() -> {
+            try {
+                com.google.android.gms.auth.api.identity.AuthorizationRequest req =
+                    com.google.android.gms.auth.api.identity.AuthorizationRequest.builder()
+                        .setRequestedScopes(java.util.Collections.singletonList(
+                            new com.google.android.gms.common.api.Scope("https://www.googleapis.com/auth/drive.appdata")))
+                        .build();
+                com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(act).authorize(req)
+                    .addOnSuccessListener(res -> {
+                        if (res.hasResolution()) {
+                            if (!interactive || res.getPendingIntent() == null) { act.driveToken(id, null, "needs_signin"); return; }
+                            try {
+                                act.pendingDriveId = id;
+                                act.startIntentSenderForResult(res.getPendingIntent().getIntentSender(), MainActivity.REQ_DRIVE, null, 0, 0, 0);
+                            } catch (Exception e) {
+                                act.driveToken(id, null, String.valueOf(e.getMessage()));
+                            }
+                        } else {
+                            act.driveToken(id, res.getAccessToken(), null);
+                        }
+                    })
+                    .addOnFailureListener(e -> act.driveToken(id, null, String.valueOf(e.getMessage())));
+            } catch (Exception e) {
+                act.driveToken(id, null, String.valueOf(e.getMessage()));
+            }
+        });
+    }
+
+    /** Forget the Drive permission on this phone. */
+    @JavascriptInterface
+    public void driveSignOut() {
+        act.runOnUiThread(() -> {
+            try {
+                com.google.android.gms.auth.api.identity.Identity.getSignInClient(act).signOut();
+            } catch (Exception ignored) {}
+        });
+    }
+
     // ---------- Link to GoalStack on your PC (home Wi-Fi only) ----------
 
     /** Saves the PC pairing so the focus check works while the app is closed. Empty host forgets it. */

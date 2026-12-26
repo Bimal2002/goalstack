@@ -4,7 +4,9 @@ import { SceneId, WallpaperSettings } from "../lib/model";
 import { SCENE_LABEL } from "../wallpaper/scenes";
 import { Wallpaper } from "../wallpaper/Wallpaper";
 import { Section } from "../components/ui";
-import { invoke, isTauri, pickMedia } from "../lib/platform";
+import { convertFileSrc } from "@tauri-apps/api/core";
+import { invoke, isTauri, pickImagePath, pickMedia, setWindowsWallpaper, setWindowsWallpaperImage } from "../lib/platform";
+import { makeScene } from "../wallpaper/scenes";
 
 const SCENES = Object.keys(SCENE_LABEL).filter((k) => k !== "focus" && k !== "celebrate") as SceneId[];
 
@@ -12,6 +14,51 @@ export function WallpaperView() {
   const s = useAppState();
   const wp = s.wallpaper;
   const [err, setErr] = useState("");
+  const [winMsg, setWinMsg] = useState("");
+
+  const chooseWindowsWallpaper = async () => {
+    setWinMsg("");
+    const path = await pickImagePath();
+    if (!path) return;
+    try {
+      await setWindowsWallpaper(path);
+      setWinMsg("Done. That picture is now your Windows wallpaper.");
+    } catch (e) {
+      setWinMsg(String(e));
+    }
+  };
+  // A still of a built-in scene at the screen's full resolution, for the normal Windows wallpaper.
+  const useSceneForWindows = async (id: SceneId) => {
+    setWinMsg(`Making a still of ${SCENE_LABEL[id]}…`);
+    try {
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.round(window.screen.width), h = Math.round(window.screen.height);
+      const c = document.createElement("canvas");
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(h * dpr);
+      const ctx = c.getContext("2d")!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const sc = makeScene(id, wp.hue, w, h);
+      // Run the scene for a few seconds so particles, stars and rain fill the screen.
+      for (let i = 0; i <= 150; i++) {
+        sc.frame(ctx, i / 30, w + 40, h, { x: w / 2, y: h / 2 }); // a little wider, so no edge is left unpainted
+        if (i % 30 === 0) await new Promise((r) => setTimeout(r, 0));
+      }
+      await setWindowsWallpaperImage(c.toDataURL("image/jpeg", 0.95));
+      setWinMsg(`Done. ${SCENE_LABEL[id]} is now your Windows wallpaper.`);
+    } catch (e) {
+      setWinMsg(String(e));
+    }
+  };
+  const choosePhotoForAnimated = async () => {
+    if (!isTauri) {
+      const u = await pickMedia("image");
+      if (u) set((w) => void (w.photoSrc = u));
+      return;
+    }
+    const path = await pickImagePath();
+    if (path) set((w) => void ((w.photoSrc = convertFileSrc(path)), (w.photoPath = path)));
+  };
   const set = (fn: (w: WallpaperSettings) => void) => update((d) => fn(d.wallpaper));
 
   const toggle = async (on: boolean) => {
@@ -43,7 +90,37 @@ export function WallpaperView() {
         </label>
       </header>
       {err && <div className="banner warn">Could not attach the wallpaper: {err}</div>}
-      {!isTauri && <div className="banner">Browser preview: turning it on opens the wallpaper in a new tab. In the Windows app it goes behind your desktop icons.</div>}
+      {!isTauri && (
+        <div className="banner">
+          This is the browser preview, which can't change your desktop. Install GoalStack for Windows to set your wallpaper. Here, turning it on only opens the wallpaper in a new tab.
+        </div>
+      )}
+
+      <Section title="Windows wallpaper">
+        <div className="card form">
+          <div className="muted small">
+            Set a picture as your normal Windows desktop picture. It stays after GoalStack closes. The animated wallpaper below plays on top of it while GoalStack runs.
+          </div>
+          <div className="row-inline">
+            <button className="btn accent" disabled={!isTauri} onClick={chooseWindowsWallpaper}>Choose a picture for Windows…</button>
+            {wp.source === "photo" && wp.photoPath && (
+              <button className="btn" disabled={!isTauri} onClick={async () => {
+                setWinMsg("");
+                try { await setWindowsWallpaper(wp.photoPath!); setWinMsg("Done. Your chosen photo is now your Windows wallpaper."); } catch (e) { setWinMsg(String(e)); }
+              }}>Use my animated photo</button>
+            )}
+          </div>
+          <div className="muted small">Or use a GoalStack scene as a still picture:</div>
+          <div className="win-scenes">
+            {SCENES.map((k) => (
+              <button key={k} className="btn sm" disabled={!isTauri} onClick={() => useSceneForWindows(k)} title={`Set a still of ${SCENE_LABEL[k]} as the Windows wallpaper`}>
+                {SCENE_LABEL[k]}
+              </button>
+            ))}
+          </div>
+          {winMsg && <div className="muted small">{winMsg}</div>}
+        </div>
+      </Section>
 
       <div className="wp-preview-wrap">
         <Wallpaper preview />
@@ -80,7 +157,7 @@ export function WallpaperView() {
             {wp.source === "photo" && (
               <>
                 <div className="row-inline">
-                  <button className="btn" onClick={async () => { const u = await pickMedia("image"); if (u) set((w) => void (w.photoSrc = u)); }}>Choose photo…</button>
+                  <button className="btn" onClick={choosePhotoForAnimated}>Choose photo…</button>
                   <span className="muted small">{wp.photoSrc ? "Selected" : "Nothing chosen"}</span>
                 </div>
                 <label>

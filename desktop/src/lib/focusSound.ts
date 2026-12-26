@@ -1,0 +1,169 @@
+// Focus sounds: background noise made on the fly with Web Audio (no sound files, works offline).
+// It masks the noise around you; it is not noise cancellation, which needs headphones with microphones.
+
+export type FocusSoundKind = "white" | "pink" | "brown" | "rain" | "ocean";
+
+export const FOCUS_SOUNDS: { id: FocusSoundKind; label: string; desc: string }[] = [
+  { id: "brown", label: "Brown noise", desc: "Deep and soft, like a distant waterfall" },
+  { id: "pink", label: "Pink noise", desc: "Balanced, like steady wind" },
+  { id: "white", label: "White noise", desc: "Bright hiss that hides voices" },
+  { id: "rain", label: "Rain", desc: "Steady rain with drops" },
+  { id: "ocean", label: "Ocean waves", desc: "Slow waves rolling in" },
+];
+
+let ctx: AudioContext | null = null;
+let out: GainNode | null = null;
+let nodes: AudioNode[] = [];
+let current: FocusSoundKind | null = null;
+let manual = false;
+/** True when the person pressed Play (it keeps playing after the session ends). */
+export const noiseManual = () => manual;
+export function setNoiseManual(on: boolean) {
+  manual = on;
+}
+const subs = new Set<() => void>();
+const changed = () => subs.forEach((f) => f());
+
+export function onNoiseChange(f: () => void) {
+  subs.add(f);
+  return () => void subs.delete(f);
+}
+
+function noiseBuffer(ac: AudioContext, kind: "white" | "pink" | "brown", seconds = 6) {
+  const len = Math.floor(ac.sampleRate * seconds);
+  const buf = ac.createBuffer(2, len, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, last = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      if (kind === "white") d[i] = w * 0.35;
+      else if (kind === "pink") {
+        // Paul Kellet's pink filter.
+        b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.969 * b2 + w * 0.153852;
+        b3 = 0.8665 * b3 + w * 0.3104856; b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898;
+        d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.09;
+        b6 = w * 0.115926;
+      } else {
+        last = (last + 0.02 * w) / 1.02;
+        d[i] = last * 3.2;
+      }
+    }
+    // Blend the end into the start so the loop has no click.
+    const f = Math.floor(ac.sampleRate * 0.05);
+    for (let i = 0; i < f; i++) {
+      const k = i / f;
+      d[len - f + i] = d[len - f + i] * (1 - k) + d[i] * k;
+    }
+  }
+  return buf;
+}
+
+/** A loop of random raindrops: short bright ticks that fade fast. */
+function dropsBuffer(ac: AudioContext, seconds = 8) {
+  const len = Math.floor(ac.sampleRate * seconds);
+  const buf = ac.createBuffer(2, len, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    const drops = Math.floor(seconds * 38);
+    for (let n = 0; n < drops; n++) {
+      const at = Math.floor(Math.random() * (len - 2000));
+      const amp = 0.05 + Math.random() * 0.25;
+      const decay = 300 + Math.random() * 900;
+      for (let i = 0; i < 1800; i++) d[at + i] += (Math.random() * 2 - 1) * amp * Math.exp((-i / decay) * 4);
+    }
+  }
+  return buf;
+}
+
+function loop(ac: AudioContext, buf: AudioBuffer) {
+  const s = ac.createBufferSource();
+  s.buffer = buf;
+  s.loop = true;
+  s.start();
+  return s;
+}
+
+function build(ac: AudioContext, kind: FocusSoundKind, dest: AudioNode): AudioNode[] {
+  if (kind === "white" || kind === "pink" || kind === "brown") {
+    const s = loop(ac, noiseBuffer(ac, kind));
+    s.connect(dest);
+    return [s];
+  }
+  if (kind === "rain") {
+    const bed = loop(ac, noiseBuffer(ac, "pink"));
+    const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 500;
+    const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 7000;
+    const g = ac.createGain(); g.gain.value = 0.8;
+    bed.connect(hp).connect(lp).connect(g).connect(dest);
+    const drops = loop(ac, dropsBuffer(ac));
+    const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 2500; bp.Q.value = 0.7;
+    drops.connect(bp).connect(dest);
+    return [bed, hp, lp, g, drops, bp];
+  }
+  // Ocean: brown noise that swells and falls every ~9 seconds.
+  const bed = loop(ac, noiseBuffer(ac, "brown"));
+  const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1200;
+  const g = ac.createGain(); g.gain.value = 0.55;
+  const lfo = ac.createOscillator(); lfo.frequency.value = 0.11;
+  const depth = ac.createGain(); depth.gain.value = 0.45;
+  const fdepth = ac.createGain(); fdepth.gain.value = 600;
+  lfo.connect(depth).connect(g.gain);
+  lfo.connect(fdepth).connect(lp.frequency);
+  lfo.start();
+  bed.connect(lp).connect(g).connect(dest);
+  return [bed, lp, g, lfo, depth, fdepth];
+}
+
+function stopAll(list: AudioNode[]) {
+  for (const n of list) {
+    try {
+      (n as AudioScheduledSourceNode).stop?.();
+    } catch {
+      /* already stopped */
+    }
+    n.disconnect();
+  }
+}
+
+export function playingNoise(): FocusSoundKind | null {
+  return current;
+}
+
+/** Start (or switch to) a sound at a volume from 0 to 1. Fades in. */
+export function playNoise(kind: FocusSoundKind, volume: number) {
+  if (!ctx) {
+    ctx = new AudioContext();
+    out = ctx.createGain();
+    out.gain.value = 0;
+    out.connect(ctx.destination);
+  }
+  void ctx.resume();
+  if (current !== kind) {
+    stopAll(nodes);
+    nodes = build(ctx, kind, out!);
+    current = kind;
+    changed();
+  }
+  setNoiseVolume(volume);
+}
+
+export function setNoiseVolume(volume: number) {
+  if (!ctx || !out || !current) return;
+  const v = Math.max(0, Math.min(1, volume));
+  out.gain.cancelScheduledValues(ctx.currentTime);
+  out.gain.setTargetAtTime(v * v, ctx.currentTime, 0.3);
+}
+
+/** Fade out, then stop. */
+export function stopNoise() {
+  manual = false;
+  if (!ctx || !out || !current) return;
+  current = null;
+  out.gain.cancelScheduledValues(ctx.currentTime);
+  out.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
+  const old = nodes;
+  nodes = [];
+  window.setTimeout(() => stopAll(old), 1200);
+  changed();
+}

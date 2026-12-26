@@ -5,7 +5,7 @@ import { useNow } from "../lib/store";
 import { isTauri } from "../lib/platform";
 import {
   DriveFile, backupNow, connectDrive, disconnectDrive, driveConnected, driveInfo, driveReady, hasBuiltClient,
-  listBackups, loadDrive, onDriveChange, restoreBackup, setAutoBackup, setClient,
+  listBackups, loadDrive, onDriveChange, restoreBackup, setAutoBackup, setClient, setPhoneSync, phoneSyncNow,
 } from "../lib/gdrive";
 
 function ago(t?: number) {
@@ -90,8 +90,18 @@ export function DrivePanel() {
         <input type="checkbox" checked={info.auto !== false} onChange={(e) => setAutoBackup(e.target.checked)} />
         Back up automatically (every 10 minutes when something changed)
       </label>
+      <label className="row-inline">
+        <input type="checkbox" checked={info.phoneSync !== false} onChange={(e) => setPhoneSync(e.target.checked)} />
+        Sync with my phone through Drive too, when it is not on the same Wi-Fi (every 3 minutes)
+      </label>
+      {info.phoneSync !== false && (
+        <div className="muted small">
+          {info.lastPhoneSync ? `Last change from the phone through Drive: ${ago(info.lastPhoneSync)}.` : "On the phone, open Settings, then Sync through Google Drive, and sign in with the same Google account."}
+        </div>
+      )}
       <div className="row-inline wrap">
         <button className="btn" disabled={!!busy} onClick={() => run("backup", backupNow)}>{busy === "backup" ? "Backing up…" : "Back up now"}</button>
+        {info.phoneSync !== false && <button className="btn" disabled={!!busy} onClick={() => run("phone", phoneSyncNow)}>{busy === "phone" ? "Syncing…" : "Sync phone now"}</button>}
         <button className="btn" disabled={!!busy} onClick={() => run("list", async () => setFiles(await listBackups()))}>{busy === "list" ? "Loading…" : "Restore from Drive…"}</button>
         <button className="btn ghost" disabled={!!busy} onClick={() => confirm("Disconnect Google Drive? Your backups stay in your Drive.") && run("off", disconnectDrive)}>Disconnect</button>
       </div>
