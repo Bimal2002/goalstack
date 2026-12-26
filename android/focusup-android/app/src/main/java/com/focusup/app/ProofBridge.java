@@ -140,7 +140,7 @@ public final class ProofBridge {
         ui(new Runnable() {
             @Override public void run() {
                 PrintManager pm = (PrintManager) act.getSystemService(android.content.Context.PRINT_SERVICE);
-                if (pm != null && act.web != null) pm.print("FocusUp code", act.web.createPrintDocumentAdapter("FocusUp code"), null);
+                if (pm != null && act.web != null) pm.print("GoalStack code", act.web.createPrintDocumentAdapter("GoalStack code"), null);
             }
         });
     }
@@ -160,6 +160,17 @@ public final class ProofBridge {
         Focus.focusFor(act, Math.max(0, Math.min(240, mins)));
         FocusTile.refresh(act);
     }
+
+    /** A focus session that is running on the paired PC: locks short videos here, minutes counted on the PC. */
+    @JavascriptInterface
+    public void focusForPc(int mins) {
+        Focus.focusFor(act, Math.max(0, Math.min(240, mins)), true);
+        FocusTile.refresh(act);
+    }
+
+    /** Focus minutes done on the PC today (from a sync), turned into reels by earn-it-back. */
+    @JavascriptInterface
+    public void pcFocusMinutes(String day, int min) { Focus.pcFocusMinutes(act, day, Math.max(0, min)); }
 
     /** Called after the user completed an "earn it back" proof step. */
     @JavascriptInterface
@@ -182,7 +193,7 @@ public final class ProofBridge {
         ui(new Runnable() { @Override public void run() { act.goHome(); } });
     }
 
-    // ---------- Link to FocusUp Desk on the PC (home Wi-Fi only) ----------
+    // ---------- Link to GoalStack on your PC (home Wi-Fi only) ----------
 
     /** Saves the PC pairing so the focus check works while the app is closed. Empty host forgets it. */
     @JavascriptInterface

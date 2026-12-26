@@ -92,7 +92,7 @@ export function ShareCard({ onClose }: { onClose: () => void }) {
       ctx.fillStyle = "#fbf6ec";
       ctx.font = `500 34px ${sans}`;
       ctx.textBaseline = "middle";
-      ctx.fillText("FocusUp", 160, 121);
+      ctx.fillText("GoalStack", 160, 121);
       ctx.fillStyle = "rgba(251,246,236,0.65)";
       ctx.font = `400 30px ${sans}`;
       ctx.textAlign = "right";
@@ -214,7 +214,7 @@ export function ShareCard({ onClose }: { onClose: () => void }) {
       mark(98, 1281, 14);
       ctx.font = `500 24px ${sans}`;
       ctx.fillStyle = "rgba(251,246,236,0.7)";
-      ctx.fillText("FocusUp Desk", 124, 1290);
+      ctx.fillText("GoalStack", 124, 1290);
     })();
     return () => {
       cancelled = true;

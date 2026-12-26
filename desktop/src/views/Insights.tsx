@@ -166,7 +166,7 @@ function Radar({ values }: { values: { label: string; icon: string; color: strin
   );
 }
 
-/** "Your year in FocusUp": the year's totals, best month and the goals finished. */
+/** "Your year in GoalStack": the year's totals, best month and the goals finished. */
 function YearRecap() {
   const s = useAppState();
   const y = new Date().getFullYear();
@@ -197,7 +197,7 @@ function YearRecap() {
   return (
     <section className="recap">
       <div>
-        <div className="ph-eyebrow">Your {y} in FocusUp</div>
+        <div className="ph-eyebrow">Your {y} in GoalStack</div>
         <h2 className="recap-title">{won.length} days won{days.length > 1 ? ` out of ${days.length}` : ""}</h2>
         <p className="muted" style={{ margin: 0 }}>
           {bestMonth ? `Your best month was ${monthName(bestMonth[0])}, with ${bestMonth[1]} days won. ` : ""}

@@ -1,4 +1,4 @@
-// Phone link: pairing and sync with the FocusUp Android app over the home network.
+// Phone link: pairing and sync with the GoalStack Android app over the home network.
 //
 // The Rust side (src-tauri/src/phone.rs) runs a tiny HTTP server that only
 // answers devices on the home network that send the pairing key. Each sync
@@ -210,15 +210,23 @@ export function replyFor(s: AppState, now = Date.now()) {
 }
 
 let lastFocusSent = -1;
-/** Tell the phone link when a focus session ends, so the phone can lock short videos without a full sync. */
+let lastMinSent = "";
+/**
+ * Tell the phone link when a focus session ends, so the phone can lock short videos without a full sync,
+ * and how many focus minutes are done today, so the phone can give reels back for them (earn-it-back).
+ */
 export function reportFocusToPhone(s: AppState, now = Date.now()) {
   if (!isTauri || !s.phone?.key) return;
   const t = s.timer;
   const until = t.running && !t.paused && t.phase === "focus" && t.durationSec > 0 ? Math.round(now + timerRemaining(t, now) * 1000) : 0;
-  // Send only real changes (a pause, a start, a new phase), not every second of a running timer.
-  if (Math.abs(until - lastFocusSent) < 5000 && (until === 0) === (lastFocusSent === 0)) return;
+  const day = dayKey();
+  const min = Math.floor(focusMinutesOn(s, day));
+  const minKey = `${day}:${min}`;
+  // Send only real changes (a pause, a start, a new phase, a new minute), not every second of a running timer.
+  if (minKey === lastMinSent && Math.abs(until - lastFocusSent) < 5000 && (until === 0) === (lastFocusSent === 0)) return;
   lastFocusSent = until;
-  void invoke("phone_set_focus", { until });
+  lastMinSent = minKey;
+  void invoke("phone_set_focus", { until, min, day });
 }
 
 /** Main window only: answer the phone's sync requests. */

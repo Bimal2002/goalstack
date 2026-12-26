@@ -50,8 +50,8 @@ export function DrivePanel() {
       <div className="card form drive-panel">
         <div className="drive-head"><CloudOff size={20} /><b>Not set up yet</b></div>
         <p className="muted small">
-          FocusUp Desk backs up to a hidden app folder in your own Google Drive. It cannot see your other files, and there is no
-          FocusUp server. To switch it on, create a free Google sign-in client for the app once (the README has the steps), then paste it here.
+          GoalStack backs up to a hidden app folder in your own Google Drive. It cannot see your other files, and there is no
+          GoalStack server. To switch it on, create a free Google sign-in client for the app once (the README has the steps), then paste it here.
         </p>
         <label>Client ID<input value={id} onChange={(e) => setId(e.target.value)} placeholder="1234-abc.apps.googleusercontent.com" /></label>
         <label>Client secret<input value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="GOCSPX-…" /></label>
@@ -65,7 +65,7 @@ export function DrivePanel() {
     return (
       <div className="card form drive-panel">
         <div className="drive-head"><Cloud size={20} /><b>Back up to Google Drive</b></div>
-        <p className="muted small">Your plan is copied to a hidden FocusUp folder in your Drive every 10 minutes when something changes. Only this app can see it.</p>
+        <p className="muted small">Your plan is copied to a hidden GoalStack folder in your Drive every 10 minutes when something changes. Only this app can see it.</p>
         {info.lastError && <div className="warn-text small">{info.lastError}</div>}
         <div className="row-inline">
           <button className="btn accent" disabled={!!busy} onClick={() => run("connect", connectDrive)}>{busy === "connect" ? "Finish signing in in your browser…" : "Connect Google Drive"}</button>

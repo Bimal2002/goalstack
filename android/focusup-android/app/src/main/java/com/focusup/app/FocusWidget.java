@@ -48,7 +48,8 @@ public class FocusWidget extends AppWidgetProvider {
     private static RemoteViews build(Context c) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_focus);
         JSONObject rules = Focus.rules(c);
-        int budget = rules.optInt("budget", 30);
+        int budget = Focus.budgetToday(c);
+        int bonus = Focus.focusBonus(c);
         String day = Focus.dayKey(System.currentTimeMillis());
         String mode = Focus.mode(c);
         boolean est = "time".equals(mode);
@@ -64,7 +65,7 @@ public class FocusWidget extends AppWidgetProvider {
         long next = Scheduler.nextScheduled(c);
         if ("off".equals(mode)) status = "Blocking is off. Tap to set up.";
         else if (lock != null) status = "🔒 " + lock.optString("text");
-        else if (budget > 0) status = Math.max(0, budget - total) + " reels left today";
+        else if (budget > 0) status = Math.max(0, budget - total) + " reels left today" + (bonus > 0 ? " (+" + bonus + " earned)" : "");
         else status = "No daily limit";
         if (next > System.currentTimeMillis()) status += "\n⏰ " + DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(next));
         v.setTextViewText(R.id.w_status, status);

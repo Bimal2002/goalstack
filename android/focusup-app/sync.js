@@ -1,6 +1,6 @@
-/* FocusUp phone <-> FocusUp Desk sync over the home Wi-Fi. No account, no cloud.
+/* GoalStack phone <-> PC sync over the home Wi-Fi. No account, no cloud.
  *
- * Pairing: Settings > Connect to PC scans the QR code that FocusUp Desk shows.
+ * Pairing: Settings > Connect to PC scans the QR code that GoalStack on your PC shows.
  * It holds the PC's address on the home network and a random key.
  * Sync: the Android side (ProofBridge.pcSync) sends one HTTP request to that
  * address only; the page itself still cannot reach the network.
@@ -111,18 +111,22 @@ function applyReply(reply) {
   }
   // Day tasks of past days are kept on the PC; the phone only needs today's.
   plan.goals = plan.goals.filter(g => g.level !== 'day' || g.period >= today);
-  if (reply.focus && typeof reply.focus === 'object') plan.focus = reply.focus;
+  if (reply.focus && typeof reply.focus === 'object') {
+    plan.focus = reply.focus;
+    // Earn-it-back: focus done on the PC gives reels back on the phone.
+    for (const [day, f] of Object.entries(reply.focus)) if (f && Number.isFinite(f.min)) nativeCall('pcFocusMinutes', day, Math.floor(f.min));
+  }
   // One focus session, both screens: a focus running on the PC locks short videos here too.
   if (Number.isFinite(reply.focusUntil) && reply.focusUntil > 0) {
     const skew = Number.isFinite(reply.now) ? Date.now() - reply.now : 0;
     const mins = Math.round((reply.focusUntil + skew - Date.now()) / 60000);
     const r = focusReport();
     const mineUntil = r?.focusUntil || 0;
-    if (mins >= 1 && Math.abs(mineUntil - (reply.focusUntil + skew)) > 90000) nativeCall('focusFor', Math.min(240, mins));
+    if (mins >= 1 && Math.abs(mineUntil - (reply.focusUntil + skew)) > 90000) (NATIVE && typeof NATIVE.focusForPc === 'function' ? nativeCall('focusForPc', Math.min(240, mins)) : nativeCall('focusFor', Math.min(240, mins)));
   }
 }
 
-/** Settings > Connect to PC: scan the QR code shown in FocusUp Desk. */
+/** Settings > Connect to PC: scan the QR code shown in GoalStack on your PC. */
 function openPcSheet() {
   const paired = pc && pc.key;
   const body = openModal(`
@@ -131,7 +135,7 @@ function openPcSheet() {
       <div class="edit-actions" style="margin-top:0">
         <button class="btn danger" id="pc-forget">Disconnect</button>
         <button class="btn primary" id="pc-sync">Sync now</button>
-      </div>` : `<p class="muted small">Open FocusUp Desk on your PC, go to Settings, Phone, and press Pair a phone. Then scan the code it shows. Both need to be on the same Wi-Fi. Everything stays on your home network.</p>
+      </div>` : `<p class="muted small">Open GoalStack on your PC, go to Settings, Phone, and press Pair a phone. Then scan the code it shows. Both need to be on the same Wi-Fi. Everything stays on your home network.</p>
       <div id="pc-area"><div class="cam"><video></video><div class="frame"></div></div><p class="hint muted center" id="pc-hint">Point the camera at the code on your PC screen.</p></div>`}
     <button class="btn ghost" id="pc-close">Close</button>`);
   body.querySelector('#pc-close').onclick = closeModal;
@@ -157,7 +161,7 @@ function openPcSheet() {
           toast(ok ? `Connected to ${pc.name}.` : `Saved, but can't reach ${pc.name} yet. Check the Wi-Fi and the Windows firewall prompt.`);
           return;
         }
-        $('#pc-hint').textContent = 'That is not a FocusUp Desk code.';
+        $('#pc-hint').textContent = 'That is not a GoalStack pairing code.';
       }
       setTimeout(loop, 250);
     };

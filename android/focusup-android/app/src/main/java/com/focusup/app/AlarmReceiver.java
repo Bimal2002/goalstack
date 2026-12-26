@@ -36,7 +36,7 @@ public class AlarmReceiver extends BroadcastReceiver {
             c.startForegroundService(svc);
         } catch (Exception e) {
             // Should not happen for alarm-clock alarms, but never stay silent.
-            Log.w("FocusUp", "could not start ring service", e);
+            Log.w("GoalStack", "could not start ring service", e);
             fallbackNotification(c, id, kind);
         }
 
@@ -66,7 +66,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         Notification n = new Notification.Builder(c, FALLBACK_CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_alarm)
                 .setContentTitle("Time to get up")
-                .setContentText("Open FocusUp and complete your steps.")
+                .setContentText("Open GoalStack and complete your steps.")
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setFullScreenIntent(pi, true)
                 .setContentIntent(pi)

@@ -1,4 +1,4 @@
-//! FocusUp Desk core: data file, tray icon, start with Windows, the wallpaper
+//! GoalStack core: data file, tray icon, start with Windows, the wallpaper
 //! windows that sit behind the desktop icons, and small Windows helpers
 //! (foreground app for the focus guard, full-screen and battery checks).
 //! The screens and most logic live in the web code under ../src.
@@ -107,6 +107,24 @@ fn foreground_app() -> String {
     }
 }
 
+/// Focus guard for websites: if a browser is in front and its page title names one of `sites`,
+/// return [browser exe, site]. Only the match is returned, never the title.
+#[tauri::command]
+fn foreground_site(sites: Vec<String>) -> Option<(String, String)> {
+    #[cfg(windows)]
+    {
+        if sites.len() > 200 {
+            return None;
+        }
+        win::foreground_site(&sites)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = sites;
+        None
+    }
+}
+
 /// Focus guard "Back to work": minimise the distracting app if it is still in front.
 #[tauri::command]
 fn minimize_foreground(exe: String) {
@@ -139,7 +157,7 @@ fn wallpaper_set(app: AppHandle, enable: bool) -> Result<(), String> {
             format!("wallpaper-{i}"),
             WebviewUrl::App(format!("index.html#/wallpaper?m={i}").into()),
         )
-        .title("FocusUp wallpaper")
+        .title("GoalStack wallpaper")
         .decorations(false)
         .resizable(false)
         .skip_taskbar(true)
@@ -203,6 +221,7 @@ pub fn run() {
             minimize_foreground,
             wallpaper_set,
             widget_to_desktop,
+            foreground_site,
             google::oauth_start,
             google::oauth_wait,
             google::open_google_signin,
@@ -214,7 +233,7 @@ pub fn run() {
             phone::phone_set_focus
         ])
         .setup(|app| {
-            let open = MenuItem::with_id(app, "open", "Open FocusUp Desk", true, None::<&str>)?;
+            let open = MenuItem::with_id(app, "open", "Open GoalStack", true, None::<&str>)?;
             let focus = MenuItem::with_id(app, "focus", "Start / pause focus", true, None::<&str>)?;
             let quick = MenuItem::with_id(app, "quick", "Quick add task", true, None::<&str>)?;
             let sep = PredefinedMenuItem::separator(app)?;
@@ -222,7 +241,7 @@ pub fn run() {
             let menu = Menu::with_items(app, &[&open, &focus, &quick, &sep, &quit])?;
 
             let mut tray = TrayIconBuilder::with_id("main")
-                .tooltip("FocusUp Desk")
+                .tooltip("GoalStack")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
@@ -274,5 +293,5 @@ pub fn run() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("error while running FocusUp Desk");
+        .expect("error while running GoalStack");
 }

@@ -1,5 +1,5 @@
 <#
-  FocusUp release: build the Windows installer and the Android APK, push the
+  GoalStack release: build the Windows installer and the Android APK, push the
   code to GitHub, and publish a GitHub release with both files attached.
 
   Run from the goalstack folder:
@@ -35,6 +35,8 @@ Set-Location $Root
 $Tag = "v$Version"
 $Out = Join-Path $Root "release\$Tag"
 
+# Windows PowerShell's Set-Content -Encoding utf8 adds a BOM, which breaks tauri.conf.json: write without one.
+function Write-Utf8($path, $text) { [System.IO.File]::WriteAllText((Resolve-Path $path), $text, (New-Object System.Text.UTF8Encoding($false))) }
 function Step($t) { Write-Host "`n==> $t" -ForegroundColor Cyan }
 function Fail($t) { Write-Host "ERROR: $t" -ForegroundColor Red; exit 1 }
 
@@ -52,13 +54,13 @@ if (-not $SkipPush) {
 Step "Setting version $Version"
 Set-Location $Desk
 $conf = "src-tauri\tauri.conf.json"
-(Get-Content $conf -Raw) -replace '"version":\s*"[^"]+"', "`"version`": `"$Version`"" | Set-Content $conf -Encoding utf8 -NoNewline
+Write-Utf8 $conf ((Get-Content $conf -Raw) -replace '"version":\s*"[^"]+"', "`"version`": `"$Version`"")
 $pkg = Get-Content package.json -Raw
 $pkg = [regex]::Replace($pkg, '"version":\s*"[^"]+"', "`"version`":`"$Version`"", 1)
-Set-Content package.json $pkg -Encoding utf8 -NoNewline
+Write-Utf8 package.json $pkg
 $cargo = Get-Content src-tauri\Cargo.toml -Raw
 $cargo = [regex]::Replace($cargo, '(?m)^version\s*=\s*"[^"]+"', "version = `"$Version`"", 1)
-Set-Content src-tauri\Cargo.toml $cargo -Encoding utf8 -NoNewline
+Write-Utf8 src-tauri\Cargo.toml $cargo
 
 New-Item -ItemType Directory -Force $Out | Out-Null
 
@@ -74,7 +76,7 @@ npm run tauri build
 if ($LASTEXITCODE -ne 0) { Fail "Desktop build failed." }
 $setup = Get-ChildItem "src-tauri\target\release\bundle\nsis\*_${Version}_x64-setup.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $setup) { $setup = Get-ChildItem "src-tauri\target\release\bundle\nsis\*setup.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1 }
-$exeOut = Join-Path $Out "FocusUp-Desk-$Version-setup.exe"
+$exeOut = Join-Path $Out "GoalStack-$Version-setup.exe"
 Copy-Item $setup.FullName $exeOut -Force
 Write-Host "Installer: $exeOut"
 Set-Location $Root
@@ -97,11 +99,11 @@ if (-not $SkipApk) {
   $g = Get-Content $gp -Raw
   $code = [int]([regex]::Match($g, 'proofVersionCode=(\d+)').Groups[1].Value) + 1
   $g = $g -replace 'proofVersionCode=\d+', "proofVersionCode=$code" -replace 'proofVersionName=[^\r\n]+', "proofVersionName=$Version"
-  Set-Content $gp $g -Encoding utf8 -NoNewline
+  Write-Utf8 $gp $g
   $p = Start-Process -FilePath "$AndroidDir\gradlew.bat" -WorkingDirectory $AndroidDir -NoNewWindow -Wait -PassThru `
     -ArgumentList "assembleRelease", "--no-daemon", "-x", "lintVitalAnalyzeRelease", "-x", "lintVitalReportRelease", "-x", "lintVitalRelease", "-Dorg.gradle.jvmargs=-Xmx1g", "-Dorg.gradle.workers.max=1"
   if ($p.ExitCode -ne 0) { Fail "Android build failed." }
-  $apkOut = Join-Path $Out "FocusUp-$Version.apk"
+  $apkOut = Join-Path $Out "GoalStack-$Version.apk"
   Copy-Item "$AndroidDir\app\build\outputs\apk\release\app-release.apk" $apkOut -Force
   Write-Host "APK: $apkOut"
 }
@@ -124,7 +126,7 @@ if ($bad) {
 $big = $staged | Where-Object { (Test-Path $_) -and (Get-Item $_).Length -gt 50MB }
 if ($big) { git reset -q; Fail "These files are over 50 MB, too big for git: $($big -join ', ')" }
 if ($staged) { git commit -m "Release $Tag" | Out-Null }
-git tag -a $Tag -m "FocusUp $Tag"
+git tag -a $Tag -m "GoalStack $Tag"
 $branch = git rev-parse --abbrev-ref HEAD
 git push -u origin $branch
 if ($LASTEXITCODE -ne 0) { Fail "git push failed." }
@@ -135,7 +137,7 @@ if ($LASTEXITCODE -ne 0) { Fail "Pushing the tag failed." }
 Step "Publishing the GitHub release $Tag"
 $files = @($exeOut)
 if ($apkOut) { $files += $apkOut }
-$ghArgs = @("release", "create", $Tag) + $files + @("--title", "FocusUp $Tag")
+$ghArgs = @("release", "create", $Tag) + $files + @("--title", "GoalStack $Tag")
 if ($NotesFile) { $ghArgs += @("--notes-file", $NotesFile) }
 elseif ($Notes) { $ghArgs += @("--notes", $Notes) }
 else { $ghArgs += "--generate-notes" }

@@ -1,5 +1,5 @@
 // Offline cache for the app shell. No data leaves the device.
-const CACHE = 'focusup-v2';
+const CACHE = 'focusup-v4';
 const FILES = [
   './', 'index.html', 'styles.css', 'theme.css', 'app.js', 'theme.js', 'icons.js', 'plan.js', 'sync.js', 'manifest.webmanifest',
   'fonts/instrument-serif-latin-400-normal.woff2', 'fonts/instrument-serif-latin-400-italic.woff2', 'fonts/inter-latin-wght-normal.woff2', 'icon.svg', 'icon-192.png', 'icon-512.png',

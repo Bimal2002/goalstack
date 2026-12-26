@@ -39,7 +39,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Hosts the FocusUp web app (bundled in assets/www) in a WebView and connects it to
+ * Hosts the GoalStack web app (bundled in assets/www) in a WebView and connects it to
  * Android alarms, the ringing service, sound pickers and file saving. Nothing leaves the phone.
  */
 public class MainActivity extends Activity {

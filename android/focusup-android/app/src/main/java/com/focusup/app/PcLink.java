@@ -15,7 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 
 /**
- * Link to FocusUp Desk on the user's PC, over the home Wi-Fi only.
+ * Link to GoalStack on your PC on the user's PC, over the home Wi-Fi only.
  *
  * The PC's address and key come from the pairing QR code. Requests go only to a
  * private network address (10.x, 172.16-31.x, 192.168.x), never to the internet,
@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
  * Two requests:
  *  - sync: tasks, habits, alarm result and reel count, merged on the PC; started by the page.
  *  - focus: "is a focus session running on the PC?", asked when a short-video feed opens,
- *    so one focus session locks both screens even when FocusUp is closed.
+ *    so one focus session locks both screens even when GoalStack is closed.
  */
 final class PcLink {
     private static final String TAG = "PcLink";
@@ -106,11 +106,12 @@ final class PcLink {
                 if ((Integer) r[0] != 200) return;
                 try {
                     JSONObject o = new JSONObject((String) r[1]);
+                    if (o.has("focusMin")) Focus.pcFocusMinutes(app, o.optString("day", ""), o.optInt("focusMin", 0));
                     long left = o.optLong("focusUntil", 0) - o.optLong("now", 0);
                     if (o.optLong("focusUntil", 0) > 0 && left > 60_000L) {
                         long mine = Focus.prefs(app).getLong("focusUntil", 0) - System.currentTimeMillis();
                         if (Math.abs(mine - left) > 90_000L) {
-                            Focus.focusFor(app, (int) Math.min(240, Math.round(left / 60000.0)));
+                            Focus.focusFor(app, (int) Math.min(240, Math.round(left / 60000.0)), true);
                             FocusTile.refresh(app);
                             FocusWidget.updateAll(app);
                         }

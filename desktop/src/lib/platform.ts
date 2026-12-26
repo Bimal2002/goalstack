@@ -61,7 +61,7 @@ export async function openWindow(label: string, o: WinOpts): Promise<boolean> {
   }
   const w: WebviewWindowT = new WebviewWindow(label, {
     url: o.url,
-    title: o.title ?? "FocusUp Desk",
+    title: o.title ?? "GoalStack",
     width: o.width,
     height: o.height,
     x: o.x,
@@ -190,6 +190,15 @@ export async function desktopState(): Promise<DesktopState> {
     return await invoke<DesktopState>("desktop_state");
   } catch {
     return { fullscreen: false, onBattery: false };
+  }
+}
+
+export async function foregroundSite(sites: string[]): Promise<[string, string] | null> {
+  if (!isTauri || !sites.length) return null;
+  try {
+    return await invoke<[string, string] | null>("foreground_site", { sites });
+  } catch {
+    return null;
   }
 }
 

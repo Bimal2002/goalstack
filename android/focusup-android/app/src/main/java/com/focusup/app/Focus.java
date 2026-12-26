@@ -131,6 +131,11 @@ final class Focus {
             o.put("windMins", clamp(in.optInt("windMins", 60), 15, 240));
             o.put("earnMins", clamp(in.optInt("earnMins", 10), 5, 30));
             o.put("earnMax", clamp(in.optInt("earnMax", 3), 0, 10));
+            // Earn reels back with focus: every `focusEvery` minutes of focus adds `focusReels`, up to `focusMax` a day.
+            o.put("earnFocus", in.optBoolean("earnFocus", true));
+            o.put("focusEvery", clamp(in.optInt("focusEvery", 25), 10, 120));
+            o.put("focusReels", clamp(in.optInt("focusReels", 5), 1, 30));
+            o.put("focusMax", clamp(in.optInt("focusMax", 20), 0, 100));
             JSONObject apps = new JSONObject();
             JSONObject inApps = in.optJSONObject("apps");
             for (String a : APPS) apps.put(a, inApps == null || inApps.optBoolean(a, true));
@@ -160,10 +165,76 @@ final class Focus {
         FocusWidget.updateAll(c);
     }
 
-    static void focusFor(Context c, int mins) {
-        long until = mins <= 0 ? 0 : System.currentTimeMillis() + mins * MIN;
-        prefs(c).edit().putLong("focusUntil", until).apply();
+    static void focusFor(Context c, int mins) { focusFor(c, mins, false); }
+
+    /**
+     * Starts (or ends, with 0) a focus session. fromPc = the session is the PC's: it locks short videos here
+     * too, but its minutes are counted on the PC, so they are not counted again on the phone.
+     */
+    static synchronized void focusFor(Context c, int mins, boolean fromPc) {
+        SharedPreferences p = prefs(c);
+        long now = System.currentTimeMillis();
+        settlePhoneFocus(p, now);
+        long until = mins <= 0 ? 0 : now + mins * MIN;
+        p.edit().putLong("focusUntil", until).putLong("focusStart", fromPc || until == 0 ? 0 : now).apply();
         FocusWidget.updateAll(c);
+    }
+
+    /** Adds the finished part of a phone focus session to today's phone focus minutes. */
+    private static void settlePhoneFocus(SharedPreferences p, long now) {
+        long start = p.getLong("focusStart", 0);
+        if (start <= 0) return;
+        long end = Math.min(now, p.getLong("focusUntil", 0));
+        String d = dayKey(now);
+        int have = d.equals(p.getString("fmDay", "")) ? p.getInt("fmPhone", 0) : 0;
+        int add = end > start ? (int) ((end - start) / MIN) : 0;
+        SharedPreferences.Editor e = p.edit().putString("fmDay", d).putInt("fmPhone", have + add);
+        e.putLong("focusStart", end >= p.getLong("focusUntil", 0) ? 0 : end).apply();
+    }
+
+    /** The PC reported its focus minutes for a day. */
+    static void pcFocusMinutes(Context c, String day, int min) {
+        if (day == null || !day.equals(dayKey(System.currentTimeMillis()))) return;
+        SharedPreferences p = prefs(c);
+        int have = day.equals(p.getString("pcDay", "")) ? p.getInt("pcMin", 0) : 0;
+        if (min > have) {
+            p.edit().putString("pcDay", day).putInt("pcMin", Math.min(min, 24 * 60)).apply();
+            FocusWidget.updateAll(c);
+        }
+    }
+
+    /** Focus minutes today: on the PC plus on the phone (a running phone session counts as it goes). */
+    static int focusMinutesToday(Context c) {
+        SharedPreferences p = prefs(c);
+        long now = System.currentTimeMillis();
+        String d = dayKey(now);
+        int phone = d.equals(p.getString("fmDay", "")) ? p.getInt("fmPhone", 0) : 0;
+        long start = p.getLong("focusStart", 0);
+        if (start > 0) phone += (int) ((Math.min(now, p.getLong("focusUntil", 0)) - start) / MIN);
+        int pc = d.equals(p.getString("pcDay", "")) ? p.getInt("pcMin", 0) : 0;
+        return Math.max(0, phone) + pc;
+    }
+
+    /** Extra reels earned today with focus. */
+    static int focusBonus(Context c) {
+        JSONObject r = rules(c);
+        if (!r.optBoolean("earnFocus", true)) return 0;
+        int every = Math.max(1, r.optInt("focusEvery", 25));
+        return Math.min(r.optInt("focusMax", 20), (focusMinutesToday(c) / every) * r.optInt("focusReels", 5));
+    }
+
+    /** Today's budget including reels earned with focus (0 = no limit). */
+    static int budgetToday(Context c) {
+        int budget = rules(c).optInt("budget", 30);
+        return budget > 0 ? budget + focusBonus(c) : 0;
+    }
+
+    /** Minutes of focus still needed to earn the next reels, or -1 when nothing more can be earned today. */
+    static int focusToNext(Context c) {
+        JSONObject r = rules(c);
+        if (!r.optBoolean("earnFocus", true) || focusBonus(c) >= r.optInt("focusMax", 20)) return -1;
+        int every = Math.max(1, r.optInt("focusEvery", 25));
+        return every - (focusMinutesToday(c) % every);
     }
 
     static boolean focusOn(Context c) { return prefs(c).getLong("focusUntil", 0) > System.currentTimeMillis(); }
@@ -209,7 +280,7 @@ final class Focus {
                 long next = Scheduler.nextScheduled(c);
                 if (next > now && next - now <= r.optInt("windMins", 60) * MIN) return lock("winddown", "Wind-down before your alarm.", 0);
             }
-            int budget = r.optInt("budget", 30);
+            int budget = budgetToday(c);
             if (r.optBoolean("blockOver", true) && budget > 0 && today(c) >= budget)
                 return lock("budget", "You've used today's " + budget + " reels.", 0);
         } catch (Exception ignored) {
@@ -269,6 +340,10 @@ final class Focus {
             o.put("focusUntil", p.getLong("focusUntil", 0));
             o.put("unlockUntil", p.getLong("unlockUntil", 0));
             o.put("earned", earnedToday(c));
+            o.put("focusMin", focusMinutesToday(c));
+            o.put("focusBonus", focusBonus(c));
+            o.put("focusToNext", focusToNext(c));
+            o.put("budgetToday", budgetToday(c));
         } catch (Exception ignored) {
         }
         return o.toString();

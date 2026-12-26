@@ -1,8 +1,8 @@
 // Google Drive backup, using the person's own Drive.
 //
 // The app keeps its backups in Drive's hidden app folder ("appDataFolder"):
-// only FocusUp Desk can see those files, and the app cannot see anything
-// else in the person's Drive (scope drive.appdata). There is no FocusUp server.
+// only GoalStack can see those files, and the app cannot see anything
+// else in the person's Drive (scope drive.appdata). There is no GoalStack server.
 //
 // Files in that folder:
 //   focusup-desk-latest.json       always the newest copy

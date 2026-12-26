@@ -30,7 +30,7 @@ export function Welcome() {
           <div className="welcome-step">
             <Logo size={64} />
             <h1 className="welcome-title">Plan your life.<br />Live your day.</h1>
-            <p className="muted">FocusUp Desk turns big life goals into today's three wins, keeps you in focus while you work, and puts your progress right on your desktop.</p>
+            <p className="muted">GoalStack turns big life goals into today's three wins, keeps you in focus while you work, and puts your progress right on your desktop.</p>
             <button className="btn primary lg" onClick={() => setStep(1)}>
               Get started <ArrowRight size={16} />
             </button>

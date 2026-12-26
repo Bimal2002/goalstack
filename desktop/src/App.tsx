@@ -47,7 +47,7 @@ export function App() {
     <div className="app">
       <nav className="sidebar">
         <div className="brand">
-          <span className="logo" title="FocusUp Desk"><Logo size={32} /></span>
+          <span className="logo" title="GoalStack"><Logo size={32} /></span>
         </div>
         {TABS.map((t) => (
           <button key={t.id} className={`nav ${tab === t.id ? "on" : ""}`} onClick={() => setTab(t.id)} title={t.label} aria-label={t.label}>

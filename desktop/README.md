@@ -1,4 +1,4 @@
-# FocusUp Desk
+# GoalStack
 
 A Windows desktop app that turns life goals into today's plan, keeps you focused while you work, and puts your progress on your desktop as live widgets and an animated wallpaper.
 
@@ -35,7 +35,7 @@ Everything stays on your PC: no account, no server, no tracking.
 
 The concept doc left five questions open. This version uses these defaults; each is easy to change:
 
-1. **Name:** FocusUp Desk.
+1. **Name:** GoalStack.
 2. **Windows:** Windows 10 and 11 (both use the same WebView2).
 3. **Building:** a GitHub Actions workflow builds the installer, so your PC needs only Node.js. You can also build locally (see below).
 4. **Theme:** Midnight backdrop with amber accent by default; 8 backdrops (2 light) and 6 accents in Settings.
@@ -78,7 +78,7 @@ Without a paid code-signing certificate, Windows SmartScreen shows "unknown publ
 ## How the code is organised
 
 ```
-FocusUp-Desk/
+GoalStack-Desk/
 ├─ src/                     the screens (React + TypeScript)
 │  ├─ main.tsx              one page, many windows: the URL hash picks the screen
 │  ├─ App.tsx               main window with the 10 tabs
@@ -102,9 +102,9 @@ FocusUp-Desk/
 └─ .github/workflows/       Windows installer build
 ```
 
-## Phone link (FocusUp for Android)
+## Phone link (GoalStack for Android)
 
-Settings > Phone pairs the FocusUp phone app with a QR code. After that the two stay in step over the home Wi-Fi, with no account and nothing sent to the internet:
+Settings > Phone pairs the GoalStack phone app with a QR code. After that the two stay in step over the home Wi-Fi, with no account and nothing sent to the internet:
 
 - today's tasks, top 3 and habits sync both ways (the newer change wins);
 - the phone reports its morning alarm result and short-video count, which count towards the shared day score;
@@ -112,21 +112,21 @@ Settings > Phone pairs the FocusUp phone app with a QR code. After that the two 
 
 The shared day score is the same on both: top 3 (30), habits (25), focus minutes (20), morning alarm proved (15), under the reel budget (10). Parts with nothing to measure are left out, so without a phone nothing changes. A day is won at 70.
 
-How it works: `src-tauri/src/phone.rs` opens a small HTTP server only after a phone is paired. It answers only devices on the home network that send the pairing key, and hands each sync to `src/lib/phone.ts`, which merges it. Windows asks once whether FocusUp Desk may use the network: allow Private networks.
+How it works: `src-tauri/src/phone.rs` opens a small HTTP server only after a phone is paired. It answers only devices on the home network that send the pairing key, and hands each sync to `src/lib/phone.ts`, which merges it. Windows asks once whether GoalStack may use the network: allow Private networks.
 
 ## Google Drive backup (optional)
 
-FocusUp Desk can copy your plan to your own Google Drive, into Drive's hidden app folder. Only FocusUp Desk can see that folder, and the app cannot see your other Drive files (it asks only for the `drive.appdata` permission). There is no FocusUp server. It backs up every 10 minutes when something changed, keeps the latest copy plus one copy per day for 14 days, and you can restore any of them from Settings > Google Drive backup.
+GoalStack can copy your plan to your own Google Drive, into Drive's hidden app folder. Only GoalStack can see that folder, and the app cannot see your other Drive files (it asks only for the `drive.appdata` permission). There is no GoalStack server. It backs up every 10 minutes when something changed, keeps the latest copy plus one copy per day for 14 days, and you can restore any of them from Settings > Google Drive backup.
 
 Google needs to know which app is asking, so you create a free sign-in client once:
 
-1. Open https://console.cloud.google.com/ and create a project (for example "FocusUp").
+1. Open https://console.cloud.google.com/ and create a project (for example "GoalStack").
 2. APIs & Services > Library: search for **Google Drive API** and click **Enable**.
 3. APIs & Services > OAuth consent screen (Google Auth Platform): choose **External**, fill in the app name and your email, and save.
    - Under **Data access**, add the scope `.../auth/drive.appdata`.
    - Under **Audience**, add your own Google address as a **test user**. (Test mode works for up to 100 test users. To let anyone sign in, publish the app; `drive.appdata` is not a restricted scope.)
 4. APIs & Services > Credentials > **Create credentials > OAuth client ID** > Application type **Desktop app**. Copy the **Client ID** and **Client secret**.
-5. Either paste them in FocusUp Desk under Settings > Google Drive backup, or build them into the app by creating a file `.env` next to `package.json`:
+5. Either paste them in GoalStack under Settings > Google Drive backup, or build them into the app by creating a file `.env` next to `package.json`:
 
    ```
    VITE_GOOGLE_CLIENT_ID=1234-abc.apps.googleusercontent.com
@@ -138,18 +138,18 @@ Google needs to know which app is asking, so you create a free sign-in client on
 
 The sign-in is stored in `google.json` in the app's data folder. It is never included in exports or in the copies sent to Drive, and the phone pairing key is blanked in those copies too.
 
-**Phone:** FocusUp for Android uses Android's own backup to your Google account (Settings > Google > Backup on the phone). It includes the plan, settings and history, but not the PC pairing, so after restoring on a new phone you scan the QR code again.
+**Phone:** GoalStack for Android uses Android's own backup to your Google account (Settings > Google > Backup on the phone). It includes the plan, settings and history, but not the PC pairing, so after restoring on a new phone you scan the QR code again.
 
 ## Good to know
 
-- **Alarms only ring while the PC is on and awake.** Morning wake-up stays the phone's job (FocusUp on Android).
+- **Alarms only ring while the PC is on and awake.** Morning wake-up stays the phone's job (GoalStack on Android).
 - **The wallpaper layer** uses the same Explorer trick as Lively Wallpaper. Windows 11 24H2 changed that layer and the code handles both layouts, but it is the part most worth testing on your PC first. Turning the wallpaper off restores your normal one.
 - **Focus guard** only reads the name of the program in front (for example `steam.exe`), never what is on screen.
 
 ## Next phases (from the concept doc)
 
 - **Phase 5, reviews:** guided morning, evening, Sunday, monthly and yearly reviews.
-- **Phase 6, FocusUp link:** QR pairing with the Android app over home Wi-Fi, a "Phone today" widget, focus everywhere, and a combined day-won score.
+- **Phase 6, GoalStack link:** QR pairing with the Android app over home Wi-Fi, a "Phone today" widget, focus everywhere, and a combined day-won score.
 - Later: website blocking during focus, a Windows wake timer for alarms, SQLite storage if the data grows large, and a scene gallery.
 #   g o a l s t a c k 
  

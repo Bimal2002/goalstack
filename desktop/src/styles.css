@@ -760,3 +760,20 @@ body[data-window="main"], :root[data-theme="light"] body[data-window="main"] {
 .recap-grid b { font-family: var(--serif); font-weight: 400; font-size: 28px; line-height: 1; }
 .recap-grid span { font-size: 12px; color: var(--muted); }
 .recap-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+
+/* Wellbeing tiles */
+.wb-row { display: flex; align-items: center; gap: 14px; }
+.wb-main { display: flex; flex-direction: column; gap: 2px; }
+.wb-big { font-family: var(--serif); font-size: 32px; line-height: 1; }
+.wb-big small { font-family: inherit; font-size: 14px; color: var(--muted); }
+.wb-btns { display: flex; gap: 8px; margin-top: 10px; }
+.wb-btns .btn { display: inline-flex; align-items: center; gap: 4px; }
+.wb-moods { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.wb-mood { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; border-radius: 12px; border: 1px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 11px; cursor: pointer; }
+.wb-mood:hover { background: var(--card2); color: var(--text); }
+.wb-mood.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.wb-spark { display: flex; align-items: flex-end; gap: 4px; height: 34px; margin-top: 10px; }
+.wb-spark i { flex: 1; border-radius: 4px; background: var(--accent); }
+.wb-chips { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.wb-chip { padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line2); background: none; color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
+.wb-chip.on { background: color-mix(in srgb, #b7a8f0 25%, transparent); border-color: #b7a8f0; }

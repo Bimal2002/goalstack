@@ -1,6 +1,6 @@
 {
-  "name": "FocusUp",
-  "short_name": "FocusUp",
+  "name": "GoalStack",
+  "short_name": "GoalStack",
   "description": "An alarm that only stops when you finish your morning routine.",
   "start_url": "./",
   "scope": "./",

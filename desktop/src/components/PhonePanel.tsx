@@ -1,4 +1,4 @@
-// Settings > Phone: pair the FocusUp Android app with a QR code, then see when it last synced.
+// Settings > Phone: pair the GoalStack Android app with a QR code, then see when it last synced.
 
 import { useEffect, useMemo, useState } from "react";
 import { Smartphone, Wifi } from "lucide-react";
@@ -67,7 +67,7 @@ export function PhonePanel() {
   if (!isTauri) {
     return (
       <div className="card">
-        <div className="muted small">Pairing with the FocusUp phone app works in the installed desktop app.</div>
+        <div className="muted small">Pairing with the GoalStack phone app works in the installed desktop app.</div>
       </div>
     );
   }
@@ -79,7 +79,7 @@ export function PhonePanel() {
           <div className="phone-row">
             <Smartphone size={22} />
             <div>
-              <b>Connect the FocusUp phone app</b>
+              <b>Connect the GoalStack phone app</b>
               <div className="muted small">
                 Your tasks, habits, morning alarm and reel count stay in step, and one focus session locks distractions on both screens.
                 It syncs over your home Wi-Fi only: no account, nothing goes to the internet.
@@ -99,8 +99,8 @@ export function PhonePanel() {
             <b>Scan this with the phone</b>
             <ol className="small">
               <li>Connect the phone to the same Wi-Fi as this PC.</li>
-              <li>In FocusUp on the phone, open Settings, then Connect to PC, and scan this code.</li>
-              <li>If Windows asks whether FocusUp Desk may use the network, allow Private networks.</li>
+              <li>In GoalStack on the phone, open Settings, then Connect to PC, and scan this code.</li>
+              <li>If Windows asks whether GoalStack may use the network, allow Private networks.</li>
             </ol>
             {info && (
               <div className="muted small">
@@ -121,7 +121,7 @@ export function PhonePanel() {
             <div>
               <b>{phone.name || "Phone"} is connected</b>
               <div className="muted small">
-                {phone.lastSeen ? `Last sync ${ago(phone.lastSeen, now)}.` : "Waiting for the first sync."} It syncs when you open FocusUp on the phone and every few minutes while it is on this Wi-Fi.
+                {phone.lastSeen ? `Last sync ${ago(phone.lastSeen, now)}.` : "Waiting for the first sync."} It syncs when you open GoalStack on the phone and every few minutes while it is on this Wi-Fi.
               </div>
             </div>
           </div>

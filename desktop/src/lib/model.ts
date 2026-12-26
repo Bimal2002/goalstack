@@ -114,7 +114,10 @@ export type WidgetKind =
   | "lifeweeks"
   | "countdown"
   | "quote"
-  | "score";
+  | "score"
+  | "water"
+  | "mood"
+  | "sleep";
 
 export interface DesktopWidget {
   id: string;
@@ -185,6 +188,8 @@ export interface Settings {
   autoStartBreaks: boolean;
   guardEnabled: boolean;
   distracting: string[];
+  /** Websites the focus guard pauses during focus (matched against the browser's page title). */
+  blockedSites: string[];
   startWithWindows: boolean;
   quickAddHotkey: string;
   focusHotkey: string;
@@ -232,6 +237,8 @@ export interface AppState {
   /** Goals deleted recently (id -> time), so a sync deletes them on the phone too. */
   deletedGoals: Record<string, number>;
   lastReview?: { day?: string; week?: string; month?: string };
+  /** Wellbeing tiles, by day: glasses of water, mood 1-5, hours slept the night before. */
+  wellbeing?: Record<string, { water?: number; mood?: number; sleep?: number }>;
   /** Weekly review answers, by week key. */
   reviews?: Record<string, { well: string; change: string; at: number }>;
 }
@@ -299,6 +306,7 @@ export function defaultSettings(): Settings {
     autoStartBreaks: true,
     guardEnabled: false,
     distracting: ["steam.exe", "WhatsApp.exe", "Discord.exe", "EpicGamesLauncher.exe"],
+    blockedSites: ["youtube.com", "instagram.com", "facebook.com", "reddit.com", "netflix.com", "twitter.com"],
     startWithWindows: true,
     quickAddHotkey: "CommandOrControl+Alt+Space",
     focusHotkey: "CommandOrControl+Alt+F",
@@ -326,7 +334,7 @@ export function sampleState(): AppState {
     g({ id: "l-career", level: "life", title: "Run my own profitable product company", areaId: "career" }),
     g({ id: "l-health", level: "life", title: "Stay fit and healthy for life", areaId: "health" }),
     g({ id: "l-learn", level: "life", title: "Read 500 great books", areaId: "learning" }),
-    g({ id: "y-launch", level: "year", period: y, title: "Launch FocusUp Desk", areaId: "career", parentId: "l-career", type: "checklist",
+    g({ id: "y-launch", level: "year", period: y, title: "Launch GoalStack", areaId: "career", parentId: "l-career", type: "checklist",
       steps: [
         { id: uid(), title: "Concept and plan", done: true },
         { id: uid(), title: "Goal planner", done: false },

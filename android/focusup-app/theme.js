@@ -1,4 +1,4 @@
-/* FocusUp look: the same 8 backgrounds and 6 accent colours as FocusUp Desk.
+/* GoalStack look: the same 8 backgrounds and 6 accent colours as GoalStack on your PC.
    Runs in <head> so the colours are right before the first paint. */
 const BACKDROPS = [
   { id: 'midnight', name: 'Midnight', sw: ['#0d1017', '#1c2132', '#8f85c7'] },

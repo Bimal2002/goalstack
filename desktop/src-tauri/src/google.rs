@@ -63,7 +63,7 @@ fn wait_for_redirect(l: TcpListener) -> Result<String, String> {
                 };
                 let ok = query.contains("code=");
                 let body = format!(
-                    "<!doctype html><meta charset=utf-8><title>FocusUp Desk</title><body style=\"font:16px system-ui;background:#0f1218;color:#f3f1ec;display:grid;place-items:center;height:100vh;margin:0\"><div style=\"text-align:center\"><h2 style=\"font-weight:500\">{}</h2><p style=\"color:#8e98ab\">You can close this tab and go back to FocusUp Desk.</p></div>",
+                    "<!doctype html><meta charset=utf-8><title>GoalStack</title><body style=\"font:16px system-ui;background:#0f1218;color:#f3f1ec;display:grid;place-items:center;height:100vh;margin:0\"><div style=\"text-align:center\"><h2 style=\"font-weight:500\">{}</h2><p style=\"color:#8e98ab\">You can close this tab and go back to GoalStack.</p></div>",
                     if ok { "Google Drive is connected" } else { "Sign-in was cancelled" }
                 );
                 let _ = s.write_all(

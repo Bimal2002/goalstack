@@ -1,6 +1,6 @@
-# FocusUp
+# GoalStack
 
-**Get up. Stay focused.** FocusUp is one Android app with two halves that work together:
+**Get up. Stay focused.** GoalStack is one Android app with two halves that work together:
 
 1. **RiseProof alarm**: the alarm only stops after you complete the steps you picked (scan a code, walk, blink, gestures, math and more), each checked by the phone.
 2. **Reel counter and blocker**: counts the short videos you watch in **Instagram Reels, YouTube Shorts and TikTok**, shows the number on a home-screen dial, and locks those feeds when your own limits say so.
@@ -10,17 +10,17 @@ They connect: short videos stay **locked until your morning routine is done** (p
 Everything stays on the phone: no account, no server, no tracking. Only daily numbers are saved.
 
 - App ID: `com.focusup.app` · Version 1.1 · Android 8.0+ (targets Android 16, API 36)
-- **`FocusUp-1.1-simple.apk`**: installs normally from a file. Blocks the **whole** Instagram / YouTube / TikTok app when your limits say so, and estimates reels from time spent.
-- **`FocusUp-1.1.apk`** (full): adds the exact **reel counter** that blocks only Reels/Shorts. Google Play Protect blocks installing this one from a file in some countries (see below), so install it over USB or from Google Play.
+- **`GoalStack-1.1-simple.apk`**: installs normally from a file. Blocks the **whole** Instagram / YouTube / TikTok app when your limits say so, and estimates reels from time spent.
+- **`GoalStack-1.1.apk`** (full): adds the exact **reel counter** that blocks only Reels/Shorts. Google Play Protect blocks installing this one from a file in some countries (see below), so install it over USB or from Google Play.
 - Both use the same key, so you can install the full one over the simple one later and keep your alarms.
 - `focusup-app/`: the app's screens (HTML/JS/CSS, same as RiseProof's, plus the focus screens)
 - `focusup-android/`: the Android side (alarms, reel counter, widget, Quick Settings tile) and build scripts
 
 ### New in this version (not built into an APK yet)
-- **Same look as FocusUp Desk**: serif headings, frosted cards, 8 backgrounds and 6 accent colours (Settings > Appearance), line icons instead of emoji.
+- **Same look as GoalStack**: serif headings, frosted cards, 8 backgrounds and 6 accent colours (Settings > Appearance), line icons instead of emoji.
 - **Today**: a light planner on the home screen with your top 3, habits, quick add and the shared day score
   (top 3 30, habits 25, focus 20, morning alarm proved 15, under the reel budget 10; a day is won at 70).
-- **Connect to PC**: Settings > Your PC scans the QR code in FocusUp Desk (Settings > Phone). Tasks, habits, the alarm result and the reel count
+- **Connect to PC**: Settings > Your PC scans the QR code in GoalStack (Settings > Phone). Tasks, habits, the alarm result and the reel count
   sync over the home Wi-Fi only. A focus session on the PC locks Reels and Shorts here too, checked when you open a short-video feed.
   Only `PcLink.java` makes network requests, and only to a private network address from the pairing code; the page still can't reach the network.
 
@@ -34,30 +34,30 @@ declares an **Accessibility Service** when it's installed from a browser, WhatsA
 (the reel counter). The **simple APK leaves it out**, so it installs like RiseProof did.
 
 ### Simple APK (recommended to start)
-1. Copy `FocusUp-1.1-simple.apk` to the phone and open it. Allow "install unknown apps" if asked.
-   If an older FocusUp is half-installed, uninstall it first.
-2. Open FocusUp and allow **notifications**. Fix anything under **"Fix before your next alarm"**.
+1. Copy `GoalStack-1.1-simple.apk` to the phone and open it. Allow "install unknown apps" if asked.
+   If an older GoalStack is half-installed, uninstall it first.
+2. Open GoalStack and allow **notifications**. Fix anything under **"Fix before your next alarm"**.
 3. Tap **Set up blocking** on the home screen and allow both:
-   - **Usage access** › FocusUp › on (lets it see which app is open)
-   - **Display over other apps** › FocusUp › on (lets it show the lock screen)
-4. **Test blocking**: start a **Focus 30 min** session from the home screen and open Instagram. A FocusUp lock screen
-   covers it. "Go to home screen" leaves; end the focus session in FocusUp.
-5. A small "FocusUp" notification stays while it's watching your limits; that's what keeps it running.
-   On Xiaomi/Oppo/Vivo/Realme/OnePlus also set FocusUp's battery to **No restrictions** and allow **Autostart**.
+   - **Usage access** › GoalStack › on (lets it see which app is open)
+   - **Display over other apps** › GoalStack › on (lets it show the lock screen)
+4. **Test blocking**: start a **Focus 30 min** session from the home screen and open Instagram. A GoalStack lock screen
+   covers it. "Go to home screen" leaves; end the focus session in GoalStack.
+5. A small "GoalStack" notification stays while it's watching your limits; that's what keeps it running.
+   On Xiaomi/Oppo/Vivo/Realme/OnePlus also set GoalStack's battery to **No restrictions** and allow **Autostart**.
 
 ### Full APK (exact reel counts, Reels-only blocking)
 Install it over USB from your PC (USB installs aren't blocked) or via Google Play internal testing:
 1. Phone: Settings › About phone › tap **Build number** 7 times › Developer options › **USB debugging** on.
 2. PC: download Google's **SDK Platform-Tools** (developer.android.com/tools/releases/platform-tools), unzip, connect the phone.
-3. In that folder: `adb install -r "C:\StartUp Idea\FocusUp\FocusUp-1.1.apk"` and tap **Allow** on the phone.
+3. In that folder: `adb install -r "C:\StartUp Idea\GoalStack\GoalStack-1.1.apk"` and tap **Allow** on the phone.
 4. Then **turn on the reel counter**: on the home screen tap **Turn on reel counter**, read the screen, tap **I agree, open settings**,
-   then tap **FocusUp reel counter** and switch it on.
+   then tap **GoalStack reel counter** and switch it on.
    - **Switch greyed out / "Restricted setting"?** Android 13+ does this for any app installed from an APK file.
-     Open **Settings › Apps › FocusUp**, tap **⋮** (top right) › **Allow restricted settings**, then switch it on again.
+     Open **Settings › Apps › GoalStack**, tap **⋮** (top right) › **Allow restricted settings**, then switch it on again.
      (The disclosure screen has an "Open App info" button for this.) Apps installed from Google Play don't need this step.
-4. **Test it**: open Instagram Reels or YouTube Shorts and swipe through 3 or 4 videos, then open FocusUp. The dial should show them,
+4. **Test it**: open Instagram Reels or YouTube Shorts and swipe through 3 or 4 videos, then open GoalStack. The dial should show them,
    and *Settings › Reel limits* shows "Last short video counted: … just now".
-5. **Add the widget**: long-press the home screen › Widgets › FocusUp › drag **Reels today** onto the screen.
+5. **Add the widget**: long-press the home screen › Widgets › GoalStack › drag **Reels today** onto the screen.
    It shows the dial (green → amber → red as you near your budget), the count per app, lock status, next alarm, and a **Focus 30 min** button.
 6. **Add the Quick Settings tile** (optional): pull down the notification shade twice › ✏️ edit › drag **Focus 30 min** into your tiles.
 7. **Create an alarm** like in RiseProof and press **Test now**.
@@ -72,7 +72,7 @@ Install it over USB from your PC (USB installs aren't blocked) or via Google Pla
 | Wind-down | off, 1 hour | Locks short videos for the chosen time before your next alarm. |
 | Earn it back | walk 80 steps → 10 min, 3× a day | Unlock a little time while locked by budget, morning lock or wind-down. A focus session can't be bought off. |
 
-When a feed is locked, FocusUp steps you **back out of Reels/Shorts** (DMs, feed, normal YouTube videos keep working) and shows the
+When a feed is locked, GoalStack steps you **back out of Reels/Shorts** (DMs, feed, normal YouTube videos keep working) and shows the
 lock screen. TikTok is sent to the home screen, since the whole app is the feed.
 
 ---
@@ -91,12 +91,12 @@ You need this every time you change the code. Always sign with the **same** `foc
    `focusup-android\keystore.properties`. Pick **release** › Create.
    Or from a terminal in `focusup-android`: `gradlew.bat assembleRelease` → `app\build\outputs\apk\release\app-release.apk`.
 
-### Linux or WSL (no Android Studio), the way `FocusUp-1.0.apk` was built
+### Linux or WSL (no Android Studio), the way `GoalStack-1.0.apk` was built
 ```bash
 sudo apt install openjdk-17-jdk aapt dalvik-exchange zipalign apksigner curl openssl
 cd focusup-android && bash tools/build-apk.sh
 ```
-Output: `focusup-android/FocusUp-<version>.apk`. The first run downloads the Android framework jar (~140 MB).
+Output: `focusup-android/GoalStack-<version>.apk`. The first run downloads the Android framework jar (~140 MB).
 
 ### Releasing an update
 Raise `proofVersionCode` by 1 and set `proofVersionName` in `focusup-android/gradle.properties`, then build.
@@ -116,8 +116,8 @@ Raise `proofVersionCode` by 1 and set `proofVersionName` in `focusup-android/gra
 |---|---|---|
 | Reel counter | `ReelWatchService.java`, `res/xml/reel_watch_service.xml` | Accessibility Service that **only receives events from Instagram, YouTube and TikTok** (`packageNames`). Detects the full-screen Reels/Shorts player by its view IDs, counts a video when the vertical pager settles on a new item (or after half a screen of scrolling), and adds up minutes in the feed. Reads no text and stores no content. |
 | Rules and counts | `Focus.java` | Daily counts per app (60 days kept), your limits, morning lock / wind-down / focus / earned-time logic. The day resets at 4 am. |
-| Blocking | `ReelWatchService.maybeBlock` | When locked: Back (Instagram, YouTube) or Home (TikTok), then opens FocusUp's lock screen. Never blocks Settings, uninstall or the accessibility switch. |
-| Simple mode | `AppWatchService.java` | Foreground service; with **Usage access** it reads which app is in front once a second (screen on only), adds up minutes in Instagram/YouTube/TikTok, and when locked covers the app with a full-screen FocusUp view (**Display over other apps**). Reels ≈ seconds ÷ 24. Stops itself when the reel counter is on. |
+| Blocking | `ReelWatchService.maybeBlock` | When locked: Back (Instagram, YouTube) or Home (TikTok), then opens GoalStack's lock screen. Never blocks Settings, uninstall or the accessibility switch. |
+| Simple mode | `AppWatchService.java` | Foreground service; with **Usage access** it reads which app is in front once a second (screen on only), adds up minutes in Instagram/YouTube/TikTok, and when locked covers the app with a full-screen GoalStack view (**Display over other apps**). Reels ≈ seconds ÷ 24. Stops itself when the reel counter is on. |
 | Widget | `FocusWidget.java`, `res/layout/widget_focus.xml` | Draws the dial and updates after new videos are counted, on app open and every 30 minutes. |
 | Quick Settings tile | `FocusTile.java` | One tap: 30-minute focus session. |
 | Alarm link | `AlarmReceiver.java` → `Focus.alarmFired`; web app → `routineDone` | Starts the morning lock when an alarm rings; the protected hour starts when the routine is done. |
@@ -128,7 +128,7 @@ Raise `proofVersionCode` by 1 and set `proofVersionName` in `focusup-android/gra
 - **App updates can break detection.** Instagram and YouTube sometimes rename their screens' view IDs. If counting stops, check
   *Settings › Reel limits* ("Last short video counted"), then add the new IDs to `IG_IDS` / `YT_IDS` in `ReelWatchService.java`.
   TikTok is counted whenever its feed scrolls, so its profile/search screens may add a few extra.
-- Some phone makers (Xiaomi, Oppo, Vivo, Realme…) stop accessibility services to save battery. Set FocusUp's battery use to
+- Some phone makers (Xiaomi, Oppo, Vivo, Realme…) stop accessibility services to save battery. Set GoalStack's battery use to
   "No restrictions"/allow Autostart; the home screen warns when the counter is on but not running.
 - Not yet: Facebook / Snapchat / regional apps, Chrome (youtube.com/shorts), iOS, family plan.
 

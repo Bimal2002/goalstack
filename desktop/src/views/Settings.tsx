@@ -34,7 +34,7 @@ export function Settings() {
       <header className="view-head">
         <div>
           <h1>Settings</h1>
-          <div className="muted">Everything stays on this PC unless you turn on Google Drive backup. No FocusUp account, no server, no tracking.</div>
+          <div className="muted">Everything stays on this PC unless you turn on Google Drive backup. No GoalStack account, no server, no tracking.</div>
         </div>
       </header>
       {msg && <div className="banner">{msg}</div>}
@@ -259,7 +259,7 @@ export function Settings() {
                   replaceState(JSON.parse(t));
                   setMsg("Backup imported.");
                 } catch {
-                  setMsg("That file is not a FocusUp Desk backup.");
+                  setMsg("That file is not a GoalStack backup.");
                 }
               });
             }}

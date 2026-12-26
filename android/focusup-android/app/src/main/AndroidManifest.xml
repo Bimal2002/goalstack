@@ -16,7 +16,7 @@
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <!-- Required by WebView, and for syncing with FocusUp Desk on the user's own PC over the home Wi-Fi.
+    <!-- Required by WebView, and for syncing with GoalStack on the user's own PC over the home Wi-Fi.
          The page never contacts a server: every request outside the bundled files is blocked. Only PcLink.java
          makes network requests, and only to a private network address taken from the pairing QR code. -->
     <uses-permission android:name="android.permission.INTERNET" />

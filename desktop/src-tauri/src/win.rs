@@ -158,6 +158,38 @@ fn exe_of(hwnd: HWND) -> Option<String> {
     }
 }
 
+/// Website blocking without a browser extension: when a browser is in front, check its window title
+/// (the page title) for one of the given site names. Returns (browser exe, matched site). The title is
+/// only compared here and never leaves this function.
+pub fn foreground_site(sites: &[String]) -> Option<(String, String)> {
+    use windows::Win32::UI::WindowsAndMessaging::GetWindowTextW;
+    const BROWSERS: [&str; 8] = ["chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "arc.exe", "zen.exe"];
+    let fg = unsafe { GetForegroundWindow() };
+    if fg.0.is_null() {
+        return None;
+    }
+    let exe = exe_of(fg)?;
+    if !BROWSERS.iter().any(|b| exe.eq_ignore_ascii_case(b)) {
+        return None;
+    }
+    let mut buf = [0u16; 512];
+    let n = unsafe { GetWindowTextW(fg, &mut buf) };
+    if n <= 0 {
+        return None;
+    }
+    let title = String::from_utf16_lossy(&buf[..n as usize]).to_lowercase();
+    for site in sites {
+        let key = site.trim().to_lowercase();
+        let key = key.trim_start_matches("https://").trim_start_matches("www.");
+        // "youtube.com" also matches a title that says "YouTube".
+        let short = key.split('.').next().unwrap_or("");
+        if short.len() >= 3 && title.contains(short) {
+            return Some((exe, site.trim().to_string()));
+        }
+    }
+    None
+}
+
 pub fn foreground_exe() -> Option<String> {
     let fg = unsafe { GetForegroundWindow() };
     if fg.0.is_null() {

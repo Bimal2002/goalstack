@@ -7,7 +7,7 @@ import { activeHabits, dayScore, dayTasks, goalsProgressForYear, habitStreak, pa
 import { logNumber, pauseTimer, resumeTimer, startFocus, stopTimer, timerRemaining, toggleDone, toggleHabit } from "../lib/actions";
 import { Bar, Check, Ring } from "../components/ui";
 import { showMain } from "../lib/platform";
-import { AlarmClock, Flame, X } from "lucide-react";
+import { AlarmClock, Annoyed, Flame, Frown, GlassWater, Laugh, Meh, Minus, Moon, Plus, Smile, X } from "lucide-react";
 import { AreaIcon } from "../components/Icon";
 
 export const WIDGET_INFO: Record<WidgetKind, { title: string; desc: string }> = {
@@ -22,6 +22,9 @@ export const WIDGET_INFO: Record<WidgetKind, { title: string; desc: string }> = 
   countdown: { title: "Countdown", desc: "Days to an exam, launch or trip" },
   quote: { title: "Quote", desc: "A line you wrote, rotating daily" },
   score: { title: "Day score", desc: "Today's score and streak" },
+  water: { title: "Water", desc: "Glasses of water today" },
+  mood: { title: "Mood", desc: "How you feel today, and your week" },
+  sleep: { title: "Sleep", desc: "Hours slept last night, and your week" },
 };
 
 export function WidgetBody({ kind, size = "m" }: { kind: WidgetKind; size?: "s" | "m" | "l" }) {
@@ -48,6 +51,12 @@ export function WidgetBody({ kind, size = "m" }: { kind: WidgetKind; size?: "s" 
       return <Quote />;
     case "score":
       return <Score />;
+    case "water":
+      return <Water />;
+    case "mood":
+      return <Mood />;
+    case "sleep":
+      return <Sleep />;
   }
 }
 
@@ -332,6 +341,96 @@ function Score() {
           </div>
           <div className="chip"><Flame size={11} /> {st} day streak</div>
         </div>
+      </div>
+    </W>
+  );
+}
+
+// ---------- Wellbeing tiles ----------
+type WB = { water?: number; mood?: number; sleep?: number };
+function setWB(day: string, patch: Partial<WB>) {
+  update((d) => {
+    d.wellbeing = d.wellbeing ?? {};
+    d.wellbeing[day] = { ...(d.wellbeing[day] ?? {}), ...patch };
+  });
+}
+function lastDays(n: number) {
+  return Array.from({ length: n }, (_, i) => dayKey(addDays(new Date(), i - n + 1)));
+}
+const WATER_GOAL = 8;
+
+function Water() {
+  const s = useAppState();
+  const k = dayKey();
+  const n = s.wellbeing?.[k]?.water ?? 0;
+  return (
+    <W>
+      <div className="wb-row">
+        <Ring value={n / WATER_GOAL} size={64} stroke={7} color="#7cc4f0">
+          <GlassWater size={20} color="#7cc4f0" />
+        </Ring>
+        <div className="wb-main">
+          <div className="wb-big">{n}<small> / {WATER_GOAL}</small></div>
+          <div className="muted small">{n >= WATER_GOAL ? "Goal reached" : `${WATER_GOAL - n} glass${WATER_GOAL - n === 1 ? "" : "es"} to go`}</div>
+        </div>
+      </div>
+      <div className="wb-btns">
+        <button className="btn ghost sm" onClick={() => setWB(k, { water: Math.max(0, n - 1) })} aria-label="One glass less"><Minus size={14} /></button>
+        <button className="btn sm accent" onClick={() => setWB(k, { water: Math.min(20, n + 1) })}><Plus size={14} /> Glass</button>
+      </div>
+    </W>
+  );
+}
+
+const MOODS = [
+  { v: 1, label: "Low", Icon: Frown },
+  { v: 2, label: "Meh", Icon: Annoyed },
+  { v: 3, label: "Okay", Icon: Meh },
+  { v: 4, label: "Good", Icon: Smile },
+  { v: 5, label: "Great", Icon: Laugh },
+];
+function Mood() {
+  const s = useAppState();
+  const k = dayKey();
+  const cur = s.wellbeing?.[k]?.mood;
+  const week = lastDays(7).map((d) => s.wellbeing?.[d]?.mood ?? 0);
+  return (
+    <W>
+      <div className="wb-moods">
+        {MOODS.map(({ v, label, Icon }) => (
+          <button key={v} className={`wb-mood ${cur === v ? "on" : ""}`} onClick={() => setWB(k, { mood: v })} title={label}>
+            <Icon size={22} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="wb-spark" title="Last 7 days">
+        {week.map((m, i) => <i key={i} style={{ height: `${m ? 20 + m * 16 : 6}%`, opacity: m ? 1 : 0.35 }} />)}
+      </div>
+    </W>
+  );
+}
+
+function Sleep() {
+  const s = useAppState();
+  const k = dayKey();
+  const cur = s.wellbeing?.[k]?.sleep;
+  const week = lastDays(7).map((d) => s.wellbeing?.[d]?.sleep ?? 0);
+  const logged = week.filter(Boolean);
+  const avg = logged.length ? logged.reduce((a, b) => a + b, 0) / logged.length : 0;
+  return (
+    <W>
+      <div className="wb-row">
+        <Moon size={26} color="#b7a8f0" />
+        <div className="wb-main">
+          <div className="wb-big">{cur ? cur : "–"}<small> h last night</small></div>
+          <div className="muted small">{avg ? `${avg.toFixed(1)} h average this week` : "Log your sleep each morning"}</div>
+        </div>
+      </div>
+      <div className="wb-chips">
+        {[5, 6, 7, 8, 9].map((h) => (
+          <button key={h} className={`wb-chip ${cur === h ? "on" : ""}`} onClick={() => setWB(k, { sleep: h })}>{h}h</button>
+        ))}
       </div>
     </W>
   );

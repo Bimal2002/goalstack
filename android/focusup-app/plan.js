@@ -1,6 +1,6 @@
-/* FocusUp light planner: today's top 3, habits and quick add on the phone.
- * The full planner (life, year, month and week goals) lives in FocusUp Desk on the PC.
- * Goals use the same shape as FocusUp Desk, so the two apps can sync them (see sync.js).
+/* GoalStack light planner: today's top 3, habits and quick add on the phone.
+ * The full planner (life, year, month and week goals) lives in GoalStack on your PC.
+ * Goals use the same shape as GoalStack on your PC, so the two apps can sync them (see sync.js).
  * Loaded after app.js and uses its helpers ($, esc, toast, history, focusReport, focusRules, dateKey).
  */
 'use strict';
@@ -21,6 +21,7 @@ function cleanPlan(p) {
     done: !!g.done,
     perWeek: Number.isFinite(g.perWeek) ? g.perWeek : undefined,
     log: Array.isArray(g.log) ? g.log.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)) : undefined,
+    photo: g.photo ? true : undefined,
     mod: Number.isFinite(g.mod) ? g.mod : 0,
   })) : [];
   return {
@@ -56,11 +57,11 @@ function phoneToday(day = todayKey()) {
   }
   const r = focusReport();
   const reels = r?.today?.total;
-  return { alarm, reels: Number.isFinite(reels) ? reels : undefined, reelBudget: focusRules.budget, reelMinutes: Number.isFinite(r?.today?.secs) ? Math.round(r.today.secs / 60) : undefined };
+  return { alarm, reels: Number.isFinite(reels) ? reels : undefined, reelBudget: focusRules.budget > 0 && Number.isFinite(r?.budgetToday) ? r.budgetToday : focusRules.budget, reelBonus: Number.isFinite(r?.focusBonus) ? r.focusBonus : undefined, reelMinutes: Number.isFinite(r?.today?.secs) ? Math.round(r.today.secs / 60) : undefined };
 }
 
 /**
- * Shared day score 0..100, the same formula as FocusUp Desk:
+ * Shared day score 0..100, the same formula as GoalStack on your PC:
  * top 3 (30), habits (25), focus vs target (20), alarm proved (15), under the reel budget (10).
  * Parts with nothing to measure are left out and the rest re-weighted.
  */
@@ -166,7 +167,13 @@ $('#today-card').addEventListener('click', e => {
     if (!g) return;
     const day = todayKey();
     g.log = g.log || [];
-    g.log = g.log.includes(day) ? g.log.filter(x => x !== day) : [...g.log, day];
+    if (g.log.includes(day)) {
+      g.log = g.log.filter(x => x !== day);
+      delete (proofs[g.id] || {})[day]; saveProofs();
+    } else if (g.photo) {
+      openProofCamera(g, () => { g.log = [...(g.log || []).filter(x => x !== day), day]; touch(g); savePlan(); renderToday(); });
+      return;
+    } else g.log = [...g.log, day];
     touch(g); savePlan(); renderToday();
     return;
   }
@@ -200,12 +207,49 @@ $('#today-card').addEventListener('submit', e => {
   setTimeout(() => $('#quick-text')?.focus(), 0);
 });
 
+// ---------- Photo proof for habits ----------
+// Small photos (about 15 KB each) kept on this phone only, for 30 days. Never sent to the PC.
+const PROOF_KEY = 'focusup.proofs';
+let proofs = (() => { const p = load(PROOF_KEY, {}); return p && typeof p === 'object' ? p : {}; })();
+function saveProofs() {
+  const cutoff = dateKey(new Date(Date.now() - 30 * 86400000));
+  for (const id of Object.keys(proofs)) {
+    for (const d of Object.keys(proofs[id] || {})) if (d < cutoff) delete proofs[id][d];
+    if (!plan.goals.some(g => g.id === id) || !Object.keys(proofs[id] || {}).length) delete proofs[id];
+  }
+  try { save(PROOF_KEY, proofs); } catch { toast('Phone storage is full: older proof photos were not saved.'); }
+}
+function openProofCamera(g, done) {
+  const body = openModal(`
+    <h2>Proof: ${esc(g.title)}</h2>
+    <p class="muted small">Take a photo that shows you did it. It stays on this phone.</p>
+    <video class="proof-cam" id="pf-video" playsinline muted></video>
+    <div class="edit-actions">
+      <button class="btn" id="pf-cancel">Cancel</button>
+      <button class="btn primary" id="pf-snap">${icon('camera')}Take photo</button>
+    </div>`);
+  const video = body.querySelector('#pf-video');
+  const close = () => { stopCamera(); closeModal(); };
+  body.querySelector('#pf-cancel').onclick = close;
+  startCamera(video).catch(err => { toast(err.message || 'Camera not available.'); close(); });
+  body.querySelector('#pf-snap').onclick = () => {
+    if (!video.videoWidth) return;
+    const w = 320, h = Math.round((video.videoHeight / video.videoWidth) * w);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(video, 0, 0, w, h);
+    (proofs[g.id] = proofs[g.id] || {})[todayKey()] = c.toDataURL('image/jpeg', 0.6);
+    saveProofs(); close(); done(); toast('Nice. Proof saved.');
+  };
+}
+
 function openHabitSheet(g) {
   const body = openModal(`
     <h2>${g ? 'Edit habit' : 'New habit'}</h2>
     <label class="field"><span>Habit</span><input type="text" id="h-title" maxlength="60" placeholder="Walk 20 minutes" value="${g ? esc(g.title) : ''}"></label>
     <label class="field"><span>Times a week</span>
       <select id="h-per">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${(g?.perWeek ?? 7) === n ? 'selected' : ''}>${n === 7 ? 'Every day' : n + ' times'}</option>`).join('')}</select></label>
+    <label class="field check"><input type="checkbox" id="h-photo" ${g?.photo ? 'checked' : ''}><span>Ask for a photo as proof when I tick it</span></label>
+    ${g && proofs[g.id] && Object.keys(proofs[g.id]).length ? `<div class="proof-strip">${Object.entries(proofs[g.id]).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 12).map(([d, src]) => `<figure><img src="${src}" alt="Proof for ${esc(d)}"><figcaption>${esc(d.slice(5))}</figcaption></figure>`).join('')}</div>` : ''}
     <div class="edit-actions">
       ${g ? '<button class="btn danger" id="h-del">Delete</button>' : ''}
       <button class="btn" id="h-cancel">Cancel</button>
@@ -216,8 +260,9 @@ function openHabitSheet(g) {
     const title = body.querySelector('#h-title').value.trim();
     if (!title) { toast('Give the habit a name.'); return; }
     const perWeek = Number(body.querySelector('#h-per').value);
-    if (g) { g.title = title; g.perWeek = perWeek; touch(g); }
-    else plan.goals.push({ id: newId(), level: 'life', period: 'life', title, type: 'habit', areaId: 'health', perWeek, log: [], mod: Date.now() });
+    const photo = body.querySelector('#h-photo').checked || undefined;
+    if (g) { g.title = title; g.perWeek = perWeek; g.photo = photo; touch(g); }
+    else plan.goals.push({ id: newId(), level: 'life', period: 'life', title, type: 'habit', areaId: 'health', perWeek, photo, log: [], mod: Date.now() });
     savePlan(); closeModal(); renderToday();
   };
   const del = body.querySelector('#h-del');

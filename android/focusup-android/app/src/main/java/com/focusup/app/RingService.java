@@ -95,7 +95,7 @@ public class RingService extends Service {
         if (!running) {
             running = true;
             PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "FocusUp:ring");
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "GoalStack:ring");
             wakeLock.acquire(MAX_RING_MS);
             ensureAudible();
             play(intent.getStringExtra("sound"));
@@ -241,7 +241,7 @@ public class RingService extends Service {
         Notification.Builder b = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_alarm)
                 .setContentTitle(test ? "Testing your alarm" : "Time to get up")
-                .setContentText("Open FocusUp and complete your steps to stop the alarm.")
+                .setContentText("Open GoalStack and complete your steps to stop the alarm.")
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setContentIntent(pi)
                 .setOngoing(true)

@@ -1,4 +1,4 @@
-//! Phone link: a tiny HTTP server on the home network that the FocusUp
+//! Phone link: a tiny HTTP server on the home network that the GoalStack
 //! Android app syncs with. No account and no cloud: the phone finds the PC by
 //! the address in the pairing QR code and proves itself with the shared key.
 //!
@@ -35,6 +35,9 @@ struct Shared {
     port: u16,
     /// Epoch ms when the focus session running on the PC ends (0 = none).
     focus_until: u64,
+    /// Focus minutes done on the PC today, and which day that is (YYYY-MM-DD).
+    focus_min: u32,
+    focus_day: String,
     next: u64,
     pending: HashMap<u64, mpsc::Sender<String>>,
 }
@@ -152,12 +155,16 @@ fn handle(app: &AppHandle, mut stream: TcpStream) -> std::io::Result<()> {
             respond(&mut stream, "401 Unauthorized", r#"{"error":"not paired"}"#)
         }
         ("POST", "/focus") => {
-            let until = shared().lock().unwrap().focus_until;
+            let (until, min, day) = {
+                let g = shared().lock().unwrap();
+                (g.focus_until, g.focus_min, g.focus_day.clone())
+            };
+            let day: String = day.chars().filter(|c| c.is_ascii_digit() || *c == '-').take(10).collect();
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_millis() as u64)
                 .unwrap_or(0);
-            respond(&mut stream, "200 OK", &format!(r#"{{"focusUntil":{until},"now":{now}}}"#))
+            respond(&mut stream, "200 OK", &format!(r#"{{"focusUntil":{until},"now":{now},"focusMin":{min},"day":"{day}"}}"#))
         }
         ("POST", "/sync") => {
             if length == 0 || length > MAX_BODY {
@@ -215,10 +222,16 @@ pub fn phone_set_key(app: AppHandle, key: Option<String>) {
     }
 }
 
-/// The web code reports when a focus session ends (0 when none is running).
+/// The web code reports when a focus session ends (0 when none is running),
+/// and how many focus minutes were done today (the phone turns them into reels).
 #[tauri::command]
-pub fn phone_set_focus(until: u64) {
-    shared().lock().unwrap().focus_until = until;
+pub fn phone_set_focus(until: u64, min: Option<u32>, day: Option<String>) {
+    let mut g = shared().lock().unwrap();
+    g.focus_until = until;
+    if let (Some(m), Some(d)) = (min, day) {
+        g.focus_min = m.min(24 * 60);
+        g.focus_day = d;
+    }
 }
 
 #[derive(Serialize)]

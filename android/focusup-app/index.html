@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Get up. Stay focused. A proof alarm plus a short-video counter and blocker. Everything stays on your phone.">
-  <title>FocusUp</title>
+  <title>GoalStack</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -154,7 +154,7 @@
     <div class="field"><span>Accent colour</span><div class="accents" id="s-accents"></div></div>
 
     <h2>Your PC</h2>
-    <p class="muted small">Pair with FocusUp Desk to keep tasks, habits and your day score in step, and to let a focus session on the PC lock short videos here. Syncs over your home Wi-Fi only.</p>
+    <p class="muted small">Pair with GoalStack on your PC to keep tasks, habits and your day score in step, and to let a focus session on the PC lock short videos here. Syncs over your home Wi-Fi only.</p>
     <button class="btn" id="btn-pc" style="width:100%">Connect to PC</button>
 
     <h2>Short videos</h2>
@@ -222,6 +222,22 @@
     <label class="field">
       <span>At most</span>
       <select id="fs-earn-max"><option value="0">Never (strict)</option><option value="1">1 time a day</option><option value="2">2 times a day</option><option value="3">3 times a day</option><option value="5">5 times a day</option></select>
+    </label>
+
+    <h2>Earn reels with focus</h2>
+    <p class="muted small">Focus time on your phone or your paired PC adds short videos to today's budget.</p>
+    <label class="field check"><input type="checkbox" id="fs-earn-focus"><span>Focus earns extra short videos</span></label>
+    <label class="field">
+      <span>Every</span>
+      <select id="fs-focus-every"><option value="15">15 minutes of focus</option><option value="25">25 minutes of focus</option><option value="30">30 minutes of focus</option><option value="45">45 minutes of focus</option><option value="60">1 hour of focus</option></select>
+    </label>
+    <label class="field">
+      <span>Adds</span>
+      <select id="fs-focus-reels"><option value="3">3 short videos</option><option value="5">5 short videos</option><option value="10">10 short videos</option></select>
+    </label>
+    <label class="field">
+      <span>Up to</span>
+      <select id="fs-focus-max"><option value="10">10 extra a day</option><option value="20">20 extra a day</option><option value="30">30 extra a day</option><option value="50">50 extra a day</option></select>
     </label>
   </main>
 

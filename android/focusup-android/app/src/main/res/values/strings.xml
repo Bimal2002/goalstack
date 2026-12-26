@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">FocusUp</string>
-    <string name="a11y_label">FocusUp reel counter</string>
+    <string name="app_name">GoalStack</string>
+    <string name="a11y_label">GoalStack reel counter</string>
     <string name="a11y_summary">Counts and optionally blocks Instagram Reels, YouTube Shorts and TikTok. Everything stays on your phone.</string>
-    <string name="a11y_desc">FocusUp uses this to count the short videos you watch in Instagram Reels, YouTube Shorts and TikTok, and to close those feeds when your own limits say so (daily reel budget, morning lock, focus sessions). It only receives events from those three apps. It does not read or store messages, captions, names or video content, and nothing is sent off your phone: only daily counts are saved on this device.</string>
+    <string name="a11y_desc">GoalStack uses this to count the short videos you watch in Instagram Reels, YouTube Shorts and TikTok, and to close those feeds when your own limits say so (daily reel budget, morning lock, focus sessions). It only receives events from those three apps. It does not read or store messages, captions, names or video content, and nothing is sent off your phone: only daily counts are saved on this device.</string>
     <string name="widget_title">Reels today</string>
     <string name="widget_desc">Today\'s short-video count, your budget and next alarm.</string>
     <string name="widget_dial">Short videos watched today</string>

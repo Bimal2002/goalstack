@@ -50,10 +50,10 @@ export function AreaIcon({ icon, size = 16, color, ...rest }: { icon?: string; s
   return <C size={size} color={color ?? "currentColor"} strokeWidth={1.9} aria-hidden {...rest} />;
 }
 
-/** The FocusUp mark: concentric rings with a bright centre. */
+/** The GoalStack mark: concentric rings with a bright centre. */
 export function Logo({ size = 30 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-label="FocusUp Desk">
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-label="GoalStack">
       <defs>
         <linearGradient id="lg-mark" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="var(--accent2)" />

@@ -41,7 +41,7 @@ async function boot() {
       root.render(<RingScreen alarmId={q.get("id") ?? ""} />);
       break;
     case "/guard":
-      root.render(<GuardScreen app={q.get("app") ?? ""} />);
+      root.render(<GuardScreen app={q.get("app") ?? ""} site={q.get("site") ?? undefined} />);
       break;
     case "/quickadd":
       root.render(<QuickAddScreen />);

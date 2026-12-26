@@ -180,3 +180,10 @@ ul.disc li { padding-left: 2px; }
 .habit.on { border-color: color-mix(in srgb, var(--accent) 50%, transparent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
 .habit.on .h-check { background: var(--accent); border-color: var(--accent); }
 .tc-sync { margin-top: 12px; display: flex; align-items: center; gap: 6px; }
+
+/* Habit photo proof */
+.proof-cam { width: 100%; border-radius: 16px; background: #000; aspect-ratio: 4 / 3; object-fit: cover; }
+.proof-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0 10px; }
+.proof-strip figure { margin: 0; }
+.proof-strip img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; }
+.proof-strip figcaption { font-size: 11px; color: var(--muted); text-align: center; margin-top: 2px; }

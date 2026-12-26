@@ -1,7 +1,7 @@
 [package]
 name = "focusup-desk"
-version = "0.1.0"
-description = "FocusUp Desk: life goals, focus timer, alarms, desktop widgets and animated wallpapers"
+version = "0.2.0"
+description = "GoalStack: life goals, focus timer, alarms, desktop widgets and animated wallpapers"
 edition = "2021"
 rust-version = "1.77"
 

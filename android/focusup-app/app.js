@@ -1,4 +1,4 @@
-/* FocusUp: the RiseProof alarm (only stops after verified routine steps) plus a short-video
+/* GoalStack: the RiseProof alarm (only stops after verified routine steps) plus a short-video
  * counter and blocker. Everything runs and is stored on this phone. No server, no tracking.
  */
 'use strict';
@@ -496,7 +496,7 @@ function renderSetupCheck() {
   if (!st.notifications) items.push(['notifications', 'Notifications are off, so alarms can\'t show.', 'Turn on']);
   if (!st.exact) items.push(['exact', 'Exact alarms aren\'t allowed, so alarms may ring late.', 'Allow']);
   if (!st.fullScreen) items.push(['fullscreen', 'Full-screen alarms are off, so the alarm can\'t open over the lock screen.', 'Allow']);
-  if (!st.battery && st.aggressiveOem) items.push(['battery', `On ${esc(st.manufacturer)} phones, battery saving can block alarms. Set FocusUp to "No restrictions" / allow Autostart.`, 'Open']);
+  if (!st.battery && st.aggressiveOem) items.push(['battery', `On ${esc(st.manufacturer)} phones, battery saving can block alarms. Set GoalStack to "No restrictions" / allow Autostart.`, 'Open']);
   box.hidden = !items.length;
   box.innerHTML = items.length ? `<h2>${icon('triangle-alert')}Fix before your next alarm</h2>` + items.map(([k, text, btn]) => `
     <div class="setup-item"><span>${text}</span><button class="btn small primary" data-fix="${k}">${btn}</button></div>`).join('') : '';
@@ -1135,7 +1135,7 @@ function renderSettings() {
     const r = h.result === 'won' ? 'Won' : h.result === 'test' ? 'Test' : 'Emergency stop';
     return `<li><span>${DAY_LONG[d.getDay()]} ${dateKey(d)} ${hhmm(d)}<br><small class="muted">${esc(h.label)} · ${Math.floor(h.secs / 60)}m ${h.secs % 60}s</small></span><span>${r}</span></li>`;
   }).join('') || '<li class="muted">Nothing yet.</li>';
-  $('#s-version').textContent = 'FocusUp version ' + (nativeCall('version') || '1.0 (web)');
+  $('#s-version').textContent = 'GoalStack version ' + (nativeCall('version') || '1.0 (web)');
   renderAppearance();
 }
 function renderAppearance() {
@@ -1171,7 +1171,7 @@ $('#f-import').onchange = async e => {
     if (d.focus) { focusRules = cleanFocus(d.focus); save(KEY.focus, focusRules); syncFocus(); }
     save(KEY.alarms, alarms); save(KEY.settings, settings); save(KEY.history, history);
     renderSettings(); toast(`Backup restored (${imported.length} alarm${imported.length === 1 ? '' : 's'}).`);
-  } catch { toast('That file is not a FocusUp backup.'); }
+  } catch { toast('That file is not a GoalStack backup.'); }
 };
 $('#btn-wipe').onclick = () => {
   openModal(`<h2>Delete all data?</h2><p class="muted">This removes every alarm, reference photo, imported sound, reel count and your history from this phone. It can't be undone.</p>
@@ -1212,6 +1212,10 @@ function cleanFocus(x) {
     earnStep: EARN_STEPS[x.earnStep] ? x.earnStep : 'walk',
     earnMins: pick(x.earnMins ?? 10, [5, 10, 15], 10),
     earnMax: pick(x.earnMax ?? 3, [0, 1, 2, 3, 5], 3),
+    earnFocus: x.earnFocus !== false,
+    focusEvery: pick(x.focusEvery ?? 25, [15, 25, 30, 45, 60], 25),
+    focusReels: pick(x.focusReels ?? 5, [3, 5, 10], 5),
+    focusMax: pick(x.focusMax ?? 20, [10, 20, 30, 50], 20),
   };
 }
 let focusRules = cleanFocus(load(KEY.focus, {}));
@@ -1245,11 +1249,11 @@ function renderFocusCard() {
   const box = $('#focus-card');
   if (!NATIVE) {
     box.innerHTML = `<div class="fc-title">${icon('clapperboard')}Reel counter</div>
-      <p class="muted small">Counting and blocking Instagram Reels, YouTube Shorts and TikTok works in the FocusUp Android app.</p>`;
+      <p class="muted small">Counting and blocking Instagram Reels, YouTube Shorts and TikTok works in the GoalStack Android app.</p>`;
     $('#stat-under').textContent = '–';
     return;
   }
-  const r = focusReport() || {}, t = r.today || {}, budget = focusRules.budget, total = t.total || 0;
+  const r = focusReport() || {}, t = r.today || {}, budget = focusRules.budget > 0 && Number.isFinite(r.budgetToday) ? r.budgetToday : focusRules.budget, total = t.total || 0;
   const days = Array.isArray(r.days) ? r.days : [];
   $('#stat-under').textContent = budget > 0 && days.length ? `${days.filter(d => d.total <= budget).length}/7` : '–';
   const max = Math.max(1, budget, ...days.map(d => d.total));
@@ -1265,6 +1269,10 @@ function renderFocusCard() {
   } else if (r.lock) status = `<span class="warn">${lockLine(r.lock)}</span>`;
   else if (r.unlockUntil > now) status = `${icon('lock-open')} Earned time until ${hhmm(new Date(r.unlockUntil))}`;
   else status = budget > 0 ? `${Math.max(0, budget - total)} short videos left today` : 'No daily limit set';
+  if (on && focusRules.earnFocus && focusRules.budget > 0) {
+    const bonus = r.focusBonus || 0, next = r.focusToNext;
+    status += `<div class="muted">${icon('target')} ${bonus ? `+${bonus} earned with ${r.focusMin || 0} min of focus. ` : ''}${next > 0 ? `Focus ${next} more min (phone or PC) for +${focusRules.focusReels}.` : bonus ? 'Most you can earn today.' : ''}</div>`;
+  }
   if (on) {
     actions += r.focusUntil > now
       ? `<button class="btn small" data-act="unfocus">End focus (${hhmm(new Date(r.focusUntil))})</button>`
@@ -1300,15 +1308,15 @@ $('#focus-card').addEventListener('click', e => {
 // Google Play requires this plain-language disclosure (and a clear "I agree") before the Accessibility Service is turned on.
 function counterDisclosure() {
   openModal(`<h2>Turn on the reel counter</h2>
-    <p>FocusUp uses Android's <b>Accessibility Service</b> to count the short videos you watch and to close those feeds when your own limits say so.</p>
+    <p>GoalStack uses Android's <b>Accessibility Service</b> to count the short videos you watch and to close those feeds when your own limits say so.</p>
     <ul class="disc">
       <li>It only works inside <b>Instagram, YouTube and TikTok</b>. It receives nothing from any other app.</li>
       <li>It only checks whether the Reels / Shorts / TikTok player is on screen and when you swipe to the next video.</li>
       <li>It never reads or saves your messages, comments, names, searches or the videos themselves.</li>
-      <li>Only daily numbers (how many videos, how many minutes) are saved, on this phone. FocusUp has no account and sends nothing anywhere.</li>
+      <li>Only daily numbers (how many videos, how many minutes) are saved, on this phone. GoalStack has no account and sends nothing anywhere.</li>
       <li>It closes a feed only when your budget, morning lock, wind-down or focus session says so. You can turn it off any time.</li>
     </ul>
-    <p class="muted small">Next, tap <b>FocusUp reel counter</b> (it may be under "Installed apps" or "Downloaded apps") and turn it on.</p>
+    <p class="muted small">Next, tap <b>GoalStack reel counter</b> (it may be under "Installed apps" or "Downloaded apps") and turn it on.</p>
     <div class="edit-actions" style="margin-top:0"><button class="btn ghost" id="m-no">Not now</button><button class="btn primary" id="m-yes">I agree, open settings</button></div>
     <p class="muted small">Switch greyed out ("Restricted setting")? Android does this for apps installed from an APK file. Open App info, tap ⋮ (top right), choose <b>Allow restricted settings</b>, then try again.
     <button class="btn small" id="m-info">Open App info</button></p>`);
@@ -1326,10 +1334,10 @@ function setupBlocking() {
   const r = focusReport() || {};
   const row = (ok, text, key) => `<div class="setup-item"><span>${ok ? icon('circle-check', 'ok-ico') : icon('circle')} ${text}</span>${ok ? '<span class="muted small">Done</span>' : `<button class="btn small primary" data-setup="${key}">Allow</button>`}</div>`;
   openModal(`<h2>Set up blocking</h2>
-    <p class="muted small">FocusUp needs two Android permissions to see when Instagram, YouTube or TikTok is open and to cover it with a lock screen when your limits say so.</p>
+    <p class="muted small">GoalStack needs two Android permissions to see when Instagram, YouTube or TikTok is open and to cover it with a lock screen when your limits say so.</p>
     <div class="setup" style="margin-top:8px">
-      ${row(r.usage, '<b>Usage access</b>: tells FocusUp which app is open (only its name, never what\'s on screen).', 'usage')}
-      ${row(r.overlay, '<b>Display over other apps</b>: lets FocusUp show the lock screen on top.', 'overlay')}
+      ${row(r.usage, '<b>Usage access</b>: tells GoalStack which app is open (only its name, never what\'s on screen).', 'usage')}
+      ${row(r.overlay, '<b>Display over other apps</b>: lets GoalStack show the lock screen on top.', 'overlay')}
     </div>
     <p class="muted small">Only minutes per app are saved, on this phone. Nothing is sent anywhere. In this mode the <b>whole app</b> is locked and reels are estimated from time spent.</p>
     ${r.hasCounter ? `<p class="muted small">For exact reel counts and blocking only Reels/Shorts (DMs keep working), use the reel counter instead. <button class="btn small" data-setup="counter">Reel counter</button></p>` : ''}
@@ -1352,6 +1360,7 @@ function renderFocusSettings() {
   $('#fs-morning').checked = f.morningLock; $('#fs-morning-mins').value = f.morningMins;
   $('#fs-wind').checked = f.windDown; $('#fs-wind-mins').value = f.windMins;
   $('#fs-earn-step').value = f.earnStep; $('#fs-earn-mins').value = f.earnMins; $('#fs-earn-max').value = f.earnMax;
+  $('#fs-earn-focus').checked = f.earnFocus; $('#fs-focus-every').value = f.focusEvery; $('#fs-focus-reels').value = f.focusReels; $('#fs-focus-max').value = f.focusMax;
   renderCounterStatus();
 }
 function budgetLabel() {
@@ -1360,12 +1369,12 @@ function budgetLabel() {
 }
 function renderCounterStatus() {
   const box = $('#fs-counter');
-  if (!NATIVE) { box.hidden = false; box.innerHTML = '<p class="muted small">Counting and blocking need the FocusUp Android app.</p>'; return; }
+  if (!NATIVE) { box.hidden = false; box.innerHTML = '<p class="muted small">Counting and blocking need the GoalStack Android app.</p>'; return; }
   const r = focusReport() || {};
   box.hidden = false;
   if (r.mode !== 'reels') {
     box.innerHTML = r.mode === 'time'
-      ? `<h2>${icon('circle-check', 'ok-ico')}Simple mode is on</h2><p class="muted small">FocusUp sees which app is open and locks the whole app when your limits say so. Short videos are estimated from time spent (about ${24} seconds each).</p>
+      ? `<h2>${icon('circle-check', 'ok-ico')}Simple mode is on</h2><p class="muted small">GoalStack sees which app is open and locks the whole app when your limits say so. Short videos are estimated from time spent (about ${24} seconds each).</p>
          ${r.hasCounter ? '<div class="setup-item"><span>Want exact reel counts and Reels-only blocking? Turn on the reel counter.</span><button class="btn small" data-fs="enable">Turn on</button></div>' : ''}`
       : `<h2>${icon('triangle-alert')}Blocking is off</h2><div class="setup-item"><span>Nothing is counted or blocked until you set it up.</span><button class="btn small primary" data-fs="setup">Set up</button></div>`;
     return;
@@ -1387,6 +1396,7 @@ $('#view-focus').addEventListener('input', e => {
     morningLock: $('#fs-morning').checked, morningMins: $('#fs-morning-mins').value,
     windDown: $('#fs-wind').checked, windMins: $('#fs-wind-mins').value,
     earnStep: $('#fs-earn-step').value, earnMins: $('#fs-earn-mins').value, earnMax: $('#fs-earn-max').value,
+    earnFocus: $('#fs-earn-focus').checked, focusEvery: $('#fs-focus-every').value, focusReels: $('#fs-focus-reels').value, focusMax: $('#fs-focus-max').value,
   });
   save(KEY.focus, focusRules); syncFocus();
 });

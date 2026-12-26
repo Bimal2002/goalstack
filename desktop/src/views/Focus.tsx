@@ -135,7 +135,18 @@ export function Focus() {
               onChange={(e) => update((d) => void (d.settings.distracting = e.target.value.split("\n")))}
             />
           </label>
-          <div className="muted small">The app only reads the name of the program in front. It never looks at what is on screen. Website blocking comes in a later version.</div>
+          <label>
+            Distracting websites (one per line, for example <code>youtube.com</code>)
+            <textarea
+              rows={4}
+              value={(s.settings.blockedSites ?? []).join("\n")}
+              onChange={(e) => update((d) => void (d.settings.blockedSites = e.target.value.split("\n")))}
+            />
+          </label>
+          <div className="muted small">
+            The app reads the name of the program in front. For browsers (Chrome, Edge, Firefox, Brave, Opera, Vivaldi) it also checks the page title
+            for these site names, on this PC only. It never looks at what is on screen and nothing is saved or sent.
+          </div>
         </div>
       </Section>
     </div>

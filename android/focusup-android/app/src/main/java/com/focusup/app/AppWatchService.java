@@ -37,7 +37,7 @@ import org.json.JSONObject;
  *
  * Uses Usage Access to see which app is in front (only the app's package name, never what is on screen),
  * adds up time spent in Instagram, YouTube and TikTok, and when the user's limits lock short videos it covers
- * the whole app with a FocusUp screen ("Display over other apps"). Nothing is stored except minutes per app.
+ * the whole app with a GoalStack screen ("Display over other apps"). Nothing is stored except minutes per app.
  */
 public class AppWatchService extends Service {
     static volatile boolean running;
@@ -196,7 +196,7 @@ public class AppWatchService extends Service {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_tile_focus)
-                .setContentTitle("FocusUp")
+                .setContentTitle("GoalStack")
                 .setContentText(text)
                 .setContentIntent(pi)
                 .setOngoing(true)
@@ -236,12 +236,17 @@ public class AppWatchService extends Service {
                 : "budget".equals(lock.optString("reason")) ? " Resets at 4 am." : "";
         box.addView(text(lock.optString("text") + until, 16, 0xFF98A0B3, false));
         box.addView(text("≈ " + Focus.today(this) + " short videos today", 15, 0xFFFFB347, false));
+        int toNext = Focus.focusToNext(this);
+        if ("budget".equals(lock.optString("reason")) && toNext > 0) {
+            int reels = Focus.rules(this).optInt("focusReels", 5);
+            box.addView(text("Focus " + toNext + " more min (phone or PC) to earn " + reels + " reels.", 15, 0xFF74C7B8, false));
+        }
 
         String reason = lock.optString("reason");
         boolean earnable = ("budget".equals(reason) || "morning".equals(reason) || "winddown".equals(reason))
                 && Focus.earnedToday(this) < Focus.rules(this).optInt("earnMax", 3);
         if (earnable) {
-            Button earn = button("Earn " + Focus.rules(this).optInt("earnMins", 10) + " min in FocusUp", true);
+            Button earn = button("Earn " + Focus.rules(this).optInt("earnMins", 10) + " min in GoalStack", true);
             final String a = app;
             final String l = lock.toString();
             earn.setOnClickListener(new View.OnClickListener() {

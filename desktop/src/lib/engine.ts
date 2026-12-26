@@ -10,7 +10,7 @@ import { addDays, dayKey, fmtClock, hhmm } from "./dates";
 import { dayScore } from "./progress";
 import { playSound } from "./sound";
 import {
-  foregroundApp,
+  foregroundApp, foregroundSite,
   invoke,
   isTauri,
   listen,
@@ -59,9 +59,9 @@ export function openQuickAdd() {
   });
 }
 
-function openGuard(app: string) {
+function openGuard(app: string, site?: string) {
   openWindow("guard", {
-    url: `index.html#/guard?app=${encodeURIComponent(app)}`,
+    url: `index.html#/guard?app=${encodeURIComponent(app)}${site ? `&site=${encodeURIComponent(site)}` : ""}`,
     width: 800,
     height: 600,
     fullscreen: true,
@@ -157,7 +157,7 @@ function tick() {
   if (isTauri) {
     const label = t.running
       ? `${t.phase === "focus" ? "Focus" : "Break"} ${fmtClock(timerRemaining(t))}${t.paused ? " (paused)" : ""}`
-      : `FocusUp Desk · today ${sc}`;
+      : `GoalStack · today ${sc}`;
     if (label !== lastTray && now.getSeconds() % 5 === 0) {
       lastTray = label;
       invoke("set_tray_text", { text: label }).catch(() => {});
@@ -178,6 +178,13 @@ async function guardTick() {
   if (hit) {
     guardSnoozeUntil = Date.now() + 8000;
     openGuard(app);
+    return;
+  }
+  const sites = (s.settings.blockedSites ?? []).map((x) => x.trim()).filter(Boolean);
+  const site = await foregroundSite(sites);
+  if (site) {
+    guardSnoozeUntil = Date.now() + 8000;
+    openGuard(site[0], site[1]);
   }
 }
 
@@ -188,7 +195,7 @@ export async function registerHotkeys() {
   await registerHotkey(s.settings.focusHotkey, () => {
     toggleFocus();
     const t = getState().timer;
-    notify("FocusUp", t.running ? (t.paused ? "Focus paused" : "Focus started") : "Focus stopped");
+    notify("GoalStack", t.running ? (t.paused ? "Focus paused" : "Focus started") : "Focus stopped");
   });
 }
 
