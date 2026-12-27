@@ -146,12 +146,20 @@ fn set_windows_wallpaper(app: AppHandle, path: String) -> Result<(), String> {
     if !src.is_file() {
         return Err("That picture could not be found.".into());
     }
-    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("wallpaper");
+    // Pictures\GoalStack, not AppData: in the Microsoft Store (MSIX) build, AppData writes are
+    // redirected into the package, where Windows' own wallpaper code can't see them.
+    let dir = match app.path().picture_dir() {
+        Ok(p) => p.join("GoalStack"),
+        Err(_) => app.path().app_data_dir().map_err(|e| e.to_string())?.join("wallpaper"),
+    };
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     // A new name each time: Windows caches the picture by path.
     if let Ok(rd) = std::fs::read_dir(&dir) {
         for e in rd.flatten() {
-            let _ = std::fs::remove_file(e.path());
+            // Only remove our own earlier copies; the folder is the person's Pictures.
+            if e.file_name().to_string_lossy().starts_with("goalstack-") {
+                let _ = std::fs::remove_file(e.path());
+            }
         }
     }
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
@@ -181,6 +189,15 @@ fn set_windows_wallpaper_image(app: AppHandle, data: String, ext: String) -> Res
     let r = set_windows_wallpaper(app, tmp.to_string_lossy().into_owned());
     let _ = std::fs::remove_file(&tmp);
     r
+}
+
+/// True when running as the Microsoft Store (MSIX) package: the Store handles updates
+/// and start-with-Windows there.
+#[tauri::command]
+fn is_store_install() -> bool {
+    std::env::current_exe()
+        .map(|p| p.to_string_lossy().to_ascii_lowercase().contains("\\windowsapps\\"))
+        .unwrap_or(false)
 }
 
 /// Turn the animated wallpaper on or off: one borderless window per monitor,
@@ -275,6 +292,8 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
             load_data,
             save_data,
@@ -287,6 +306,7 @@ pub fn run() {
             foreground_site,
             set_windows_wallpaper,
             set_windows_wallpaper_image,
+            is_store_install,
             google::oauth_start,
             google::oauth_wait,
             google::open_google_signin,

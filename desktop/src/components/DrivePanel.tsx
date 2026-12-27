@@ -1,11 +1,11 @@
 // Settings > Google Drive: back up to the person's own Drive, and restore.
 import { useEffect, useState } from "react";
-import { Cloud, CloudOff, RotateCcw } from "lucide-react";
+import { Cloud, RotateCcw } from "lucide-react";
 import { useNow } from "../lib/store";
 import { isTauri } from "../lib/platform";
 import {
-  DriveFile, backupNow, connectDrive, disconnectDrive, driveConnected, driveInfo, driveReady, hasBuiltClient,
-  listBackups, loadDrive, onDriveChange, restoreBackup, setAutoBackup, setClient, setPhoneSync, phoneSyncNow,
+  DriveFile, backupNow, connectDrive, disconnectDrive, driveConnected, driveInfo, driveReady,
+  listBackups, loadDrive, onDriveChange, restoreBackup, setAutoBackup, setPhoneSync, phoneSyncNow,
 } from "../lib/gdrive";
 
 function ago(t?: number) {
@@ -23,8 +23,6 @@ export function DrivePanel() {
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState("");
   const [files, setFiles] = useState<DriveFile[] | null>(null);
-  const [id, setId] = useState("");
-  const [secret, setSecret] = useState("");
   useNow(30000);
   useEffect(() => {
     loadDrive();
@@ -45,31 +43,17 @@ export function DrivePanel() {
     }
   };
 
-  if (!driveReady()) {
-    return (
-      <div className="card form drive-panel">
-        <div className="drive-head"><CloudOff size={20} /><b>Not set up yet</b></div>
-        <p className="muted small">
-          GoalStack backs up to a hidden app folder in your own Google Drive. It cannot see your other files, and there is no
-          GoalStack server. To switch it on, create a free Google sign-in client for the app once (the README has the steps), then paste it here.
-        </p>
-        <label>Client ID<input value={id} onChange={(e) => setId(e.target.value)} placeholder="1234-abc.apps.googleusercontent.com" /></label>
-        <label>Client secret<input value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="GOCSPX-…" /></label>
-        <button className="btn" disabled={!id.trim().endsWith(".apps.googleusercontent.com")} onClick={() => run("save", () => setClient(id, secret))}>Save</button>
-        {err && <div className="warn-text small">{err}</div>}
-      </div>
-    );
-  }
+  // Builds without a Google client built in show no Drive section at all (see Settings).
+  if (!driveReady()) return null;
 
   if (!driveConnected()) {
     return (
       <div className="card form drive-panel">
-        <div className="drive-head"><Cloud size={20} /><b>Back up to Google Drive</b></div>
-        <p className="muted small">Your plan is copied to a hidden GoalStack folder in your Drive every 10 minutes when something changes. Only this app can see it.</p>
+        <div className="drive-head"><Cloud size={20} /><b>Back up and sync with Google Drive</b></div>
+        <p className="muted small">Sign in with Google to keep a copy of your plan in your own Google Drive and keep your phone in step. GoalStack only sees its own hidden folder there, not your other files.</p>
         {info.lastError && <div className="warn-text small">{info.lastError}</div>}
         <div className="row-inline">
-          <button className="btn accent" disabled={!!busy} onClick={() => run("connect", connectDrive)}>{busy === "connect" ? "Finish signing in in your browser…" : "Connect Google Drive"}</button>
-          {!hasBuiltClient() && <button className="btn ghost sm" onClick={() => run("reset", () => setClient("", ""))}>Change client</button>}
+          <button className="btn accent" disabled={!!busy} onClick={() => run("connect", connectDrive)}>{busy === "connect" ? "Finish signing in in your browser…" : "Sign in with Google"}</button>
         </div>
         {err && <div className="warn-text small">{err}</div>}
       </div>

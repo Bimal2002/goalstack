@@ -31,7 +31,15 @@ jobs:
 
       - run: npm ci
 
+      # Google sign-in for Drive backup: add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET under
+      # Settings > Secrets and variables > Actions. Without them the Drive section is hidden.
+      # Update signing: add TAURI_SIGNING_PRIVATE_KEY (the text of goalstack-updater.key).
       - run: npm run tauri build
+        env:
+          VITE_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          VITE_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
 
       - uses: actions/upload-artifact@v4
         with:

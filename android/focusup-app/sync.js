@@ -221,8 +221,10 @@ async function driveFetch(url, init = {}, interactive = false) {
   }
   return r;
 }
+// Drive sync shows only in builds that have Google sign-in set up.
+const DRIVE_AVAILABLE = !!(typeof NATIVE !== 'undefined' && NATIVE && NATIVE.hasDrive && NATIVE.hasDrive());
 async function driveSyncNow(manual = false) {
-  if (!drive.on || driveBusy || !navigator.onLine) return false;
+  if (!DRIVE_AVAILABLE || !drive.on || driveBusy || !navigator.onLine) return false;
   driveBusy = true;
   try {
     const q = new URLSearchParams({ spaces: 'appDataFolder', q: `name='${PHONE_FILE}' or name='${PC_FILE}'`, fields: 'files(id,name,modifiedTime)', pageSize: '10' });
@@ -264,7 +266,10 @@ async function driveSyncNow(manual = false) {
 function renderDriveRow() {
   const b = $('#btn-drive'), line = $('#drive-line');
   if (!b) return;
-  b.innerHTML = `${icon('refresh-cw')}${drive.on ? 'Drive sync is on' : 'Sync through Google Drive'}`;
+  b.style.display = DRIVE_AVAILABLE ? '' : 'none';
+  if (line) line.style.display = DRIVE_AVAILABLE ? '' : 'none';
+  if (!DRIVE_AVAILABLE) return;
+  b.innerHTML = `${icon('refresh-cw')}${drive.on ? 'Drive sync is on' : 'Sign in with Google to sync'}`;
   if (line) line.textContent = drive.on
     ? (drive.error ? `Drive sync: ${drive.error}` : drive.lastOk ? `Synced through Drive ${agoText(drive.lastOk)}. Works away from home Wi-Fi too.` : 'Waiting for the first Drive sync.')
     : 'Keeps the phone and PC in step through a hidden folder in your own Google Drive, when they are not on the same Wi-Fi. Turn it on in GoalStack on the PC too.';

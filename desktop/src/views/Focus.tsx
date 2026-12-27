@@ -5,6 +5,7 @@ import { focusMinutesOn } from "../lib/progress";
 import { pauseTimer, phaseLength, resumeTimer, startFocus, stopTimer, timerRemaining } from "../lib/actions";
 import { Ring, Section } from "../components/ui";
 import { useEffect, useState } from "react";
+import { inviteText, makeInvite, parseInvite } from "../lib/friend";
 import { FOCUS_SOUNDS, FocusSoundKind, onNoiseChange, playNoise, playingNoise, setNoiseManual, setNoiseVolume, stopNoise } from "../lib/focusSound";
 
 const MODES: { id: TimerMode; label: string; sub: string }[] = [
@@ -123,6 +124,8 @@ export function Focus() {
         </Section>
       </div>
 
+      <FriendFocus />
+
       <FocusSounds />
 
       <Section title="Focus guard">
@@ -201,6 +204,59 @@ function FocusSounds() {
           <input type="checkbox" checked={fs.auto} onChange={(e) => save({ auto: e.target.checked })} />
           Play it by itself during focus sessions, and pause it for breaks
         </label>
+      </div>
+    </Section>
+  );
+}
+
+function FriendFocus() {
+  const s = useAppState();
+  useNow(1000);
+  const [min, setMin] = useState(50);
+  const [inMin, setInMin] = useState(5);
+  const [code, setCode] = useState("");
+  const [msg, setMsg] = useState("");
+  const ff = s.friendFocus;
+  const create = async () => {
+    const start = Math.ceil((Date.now() + inMin * 60000) / 60000) * 60000;
+    update((d) => void (d.friendFocus = { start, min }));
+    const text = inviteText(start, min);
+    try { await navigator.clipboard.writeText(text); setMsg("Invite copied. Send it to your friend in WhatsApp or anywhere."); } catch { setMsg(text); }
+  };
+  const join = () => {
+    const f = parseInvite(code);
+    if (!f) { setMsg("That code isn't valid, or the session is already over."); return; }
+    update((d) => void (d.friendFocus = f));
+    setCode("");
+    setMsg(f.start <= Date.now() ? "Joined. Starting now with the time that's left." : "Joined. Your focus starts by itself at the same moment as your friend's.");
+  };
+  const at = ff ? new Date(ff.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  const wait = ff ? Math.max(0, Math.ceil((ff.start - Date.now()) / 1000)) : 0;
+  return (
+    <Section title="Focus with a friend">
+      <div className="card form">
+        <div className="muted small">Pick a time, send your friend the invite, and both timers start together. It works anywhere, with no account and no server.</div>
+        {ff ? (
+          <div className="row-inline wrap">
+            <b>{ff.min} minutes at {at}</b>
+            <span className="muted small">{wait > 0 ? `starts in ${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, "0")}` : "starting…"} · code {makeInvite(ff.start, ff.min)}</span>
+            <button className="btn ghost sm" onClick={() => navigator.clipboard?.writeText(inviteText(ff.start, ff.min)).then(() => setMsg("Invite copied."))}>Copy invite</button>
+            <button className="btn ghost sm" onClick={() => update((d) => void delete d.friendFocus)}>Cancel</button>
+          </div>
+        ) : (
+          <>
+            <div className="row-inline wrap">
+              <label>Length <select value={min} onChange={(e) => setMin(Number(e.target.value))}>{[25, 30, 45, 50, 60, 90].map((m) => <option key={m} value={m}>{m} min</option>)}</select></label>
+              <label>Start in <select value={inMin} onChange={(e) => setInMin(Number(e.target.value))}>{[2, 5, 10, 15, 30, 60].map((m) => <option key={m} value={m}>{m} min</option>)}</select></label>
+              <button className="btn accent" onClick={create}>Create invite</button>
+            </div>
+            <div className="row-inline">
+              <input placeholder="Paste a friend's code, like GS-1ABC23-50" value={code} onChange={(e) => setCode(e.target.value)} style={{ flex: 1 }} />
+              <button className="btn" onClick={join} disabled={!code.trim()}>Join</button>
+            </div>
+          </>
+        )}
+        {msg && <div className="muted small">{msg}</div>}
       </div>
     </Section>
   );

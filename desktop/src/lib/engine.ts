@@ -9,6 +9,7 @@ import { completePhase, quickAdd, startFocus, timerRemaining, toggleFocus } from
 import { addDays, dayKey, fmtClock, hhmm } from "./dates";
 import { dayScore } from "./progress";
 import { playSound } from "./sound";
+import { startUpdateChecks } from "./updates";
 import { noiseManual, playNoise, playingNoise, stopNoise } from "./focusSound";
 import {
   foregroundApp, foregroundSite,
@@ -123,6 +124,18 @@ function tick() {
     }
   }
 
+  // Focus with a friend: start the shared session at its start time.
+  const ff = getState().friendFocus;
+  if (ff) {
+    const left = ff.start + ff.min * 60000 - Date.now();
+    if (left <= 0) update((d) => void delete d.friendFocus);
+    else if (Date.now() >= ff.start && !getState().timer.running) {
+      startFocus("custom", undefined, Math.max(1, Math.round(left / 60000)));
+      update((d) => void delete d.friendFocus);
+      notify("Focus with a friend", "Your shared focus session has started.");
+    }
+  }
+
   // Focus sound: plays by itself during focus sessions, stops for breaks.
   const fs = getState().settings.focusSound;
   const tt = getState().timer;
@@ -222,6 +235,7 @@ export function startEngine() {
   registerHotkeys();
   startPhoneLink().catch(() => {});
   startDriveSync().catch(() => {});
+  void startUpdateChecks(notify);
   setAutostart(getState().settings.startWithWindows).catch(() => {});
   listen("tray:focus", () => toggleFocus());
   listen("tray:quickadd", () => openQuickAdd());

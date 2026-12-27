@@ -52,17 +52,20 @@ export function AreaIcon({ icon, size = 16, color, ...rest }: { icon?: string; s
 
 /** The GoalStack mark: concentric rings with a bright centre. */
 export function Logo({ size = 30 }: { size?: number }) {
+  // The GoalStack app icon, "Target on stack": a goal resting on stacked plans.
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-label="GoalStack">
+    <svg width={size} height={size} viewBox="0 0 512 512" aria-label="GoalStack">
       <defs>
-        <linearGradient id="lg-mark" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="var(--accent2)" />
-          <stop offset="1" stopColor="var(--accent)" />
+        <linearGradient id="gs-tile" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#8B5CFF" />
+          <stop offset="1" stopColor="#4F46E5" />
         </linearGradient>
       </defs>
-      <circle cx="16" cy="16" r="13" fill="none" stroke="url(#lg-mark)" strokeWidth="3" />
-      <circle cx="16" cy="16" r="7.5" fill="none" stroke="url(#lg-mark)" strokeWidth="2.6" opacity="0.85" />
-      <circle cx="16" cy="16" r="3" fill="var(--accent2)" />
+      <rect width="512" height="512" rx="112" fill="url(#gs-tile)" />
+      <circle cx="256" cy="176" r="100" fill="none" stroke="#FFD15C" strokeWidth="30" />
+      <circle cx="256" cy="176" r="36" fill="#FFD15C" />
+      <rect x="136" y="324" width="240" height="48" rx="24" fill="#FFFFFF" />
+      <rect x="96" y="396" width="320" height="48" rx="24" fill="#C9C3FF" />
     </svg>
   );
 }

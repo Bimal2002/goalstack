@@ -21,7 +21,7 @@
     <header class="top">
       <div class="brand">
         <img src="icon.svg" alt="" width="38" height="38" style="border-radius:11px">
-        <div><h1>Focus<b>Up</b></h1><div class="greeting" id="greeting">Get up. Stay focused.</div></div>
+        <div><h1 data-no-translate>Goal<b>Stack</b></h1><div class="greeting" id="greeting">Get up. Stay focused.</div></div>
       </div>
       <div class="top-r"><span class="score-pill" id="score-pill" title="Today's score"></span><button class="icon-btn" id="btn-settings" aria-label="Settings"><i data-ico="settings"></i></button></div>
     </header>
@@ -152,6 +152,7 @@
     <h2>Appearance</h2>
     <div class="field"><span>Background</span><div class="swatches" id="s-backdrops"></div></div>
     <div class="field"><span>Accent colour</span><div class="accents" id="s-accents"></div></div>
+    <label class="field" data-no-translate><span>Language / भाषा</span><select id="s-lang"><option value="en">English</option><option value="hi">हिन्दी (Hindi)</option></select></label>
 
     <h2>Your PC</h2>
     <p class="muted small">Pair with GoalStack on your PC to keep tasks, habits and your day score in step, and to let a focus session on the PC lock short videos here. Syncs over your home Wi-Fi only.</p>
@@ -193,8 +194,8 @@
 
     <div class="field">
       <span>Count and block in</span>
-      <label class="field check"><input type="checkbox" id="fs-app-ig"><span>Instagram Reels (DMs and feed keep working)</span></label>
-      <label class="field check"><input type="checkbox" id="fs-app-yt"><span>YouTube Shorts (normal videos keep working)</span></label>
+      <label class="field check"><input type="checkbox" id="fs-app-ig"><span id="fs-lbl-ig">Instagram Reels (DMs and feed keep working)</span></label>
+      <label class="field check"><input type="checkbox" id="fs-app-yt"><span id="fs-lbl-yt">YouTube Shorts (normal videos keep working)</span></label>
       <label class="field check"><input type="checkbox" id="fs-app-tt"><span>TikTok</span></label>
     </div>
 
@@ -268,5 +269,6 @@
   <script src="plan.js"></script>
   <script src="sync.js"></script>
   <script src="noise.js"></script>
+  <script src="i18n.js"></script>
 </body>
 </html>

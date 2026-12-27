@@ -39,6 +39,10 @@ public final class ProofBridge {
     @JavascriptInterface
     public String status() { return act.status(); }
 
+    /** True when this build has Google sign-in for Drive sync set up. */
+    @JavascriptInterface
+    public boolean hasDrive() { return BuildConfig.GOOGLE_DRIVE; }
+
     @JavascriptInterface
     public void fix(final String what) {
         ui(new Runnable() { @Override public void run() { act.fix(String.valueOf(what)); } });

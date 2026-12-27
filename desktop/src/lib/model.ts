@@ -192,6 +192,8 @@ export interface Settings {
   distracting: string[];
   /** Websites the focus guard pauses during focus (matched against the browser's page title). */
   blockedSites: string[];
+  /** Screen language: English, or Hindi (main labels). */
+  language?: "en" | "hi";
   /** Background sound for focus (generated noise). auto = play during focus sessions. */
   focusSound?: { kind: "white" | "pink" | "brown" | "rain" | "ocean"; volume: number; auto: boolean };
   startWithWindows: boolean;
@@ -241,6 +243,8 @@ export interface AppState {
   /** Goals deleted recently (id -> time), so a sync deletes them on the phone too. */
   deletedGoals: Record<string, number>;
   lastReview?: { day?: string; week?: string; month?: string };
+  /** A shared focus session joined with a code (Focus with a friend). */
+  friendFocus?: { start: number; min: number };
   /** Wellbeing tiles, by day: glasses of water, mood 1-5, hours slept the night before. */
   wellbeing?: Record<string, { water?: number; mood?: number; sleep?: number }>;
   /** Weekly review answers, by week key. */

@@ -171,6 +171,14 @@ export async function setWindowsWallpaperImage(dataUrl: string): Promise<void> {
   await invoke("set_windows_wallpaper_image", { data: m[2], ext: m[1] === "png" ? "png" : "jpg" });
 }
 
+let storeCache: boolean | null = null;
+/** True in the Microsoft Store (MSIX) build: the Store does updates, Windows Settings does start-up. */
+export async function isStoreInstall(): Promise<boolean> {
+  if (!isTauri) return false;
+  if (storeCache === null) storeCache = await invoke<boolean>("is_store_install").catch(() => false);
+  return storeCache;
+}
+
 export async function setAutostart(on: boolean) {
   if (!isTauri) return;
   const a = await import("@tauri-apps/plugin-autostart");

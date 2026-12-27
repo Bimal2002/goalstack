@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google Play build: leave out the Accessibility reel counter. The app sees it is not declared
+     and uses simple mode (Usage access + Display over other apps) instead. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <service android:name=".ReelWatchService" tools:node="remove" />
+    </application>
+</manifest>

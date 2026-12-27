@@ -1280,6 +1280,7 @@ function renderFocusCard() {
     if (canEarn(r)) actions += `<button class="btn small primary" data-act="earn">Earn ${focusRules.earnMins} min</button>`;
   }
   actions += '<button class="btn small ghost" data-act="sounds">Sounds</button>';
+  if (on) actions += '<button class="btn small ghost" data-act="friend">With a friend</button>';
   actions += '<button class="btn small ghost" data-act="limits">Limits</button>';
   box.innerHTML = `
     <div class="fc-main">
@@ -1302,6 +1303,7 @@ $('#focus-card').addEventListener('click', e => {
   else if (act === 'a11y') nativeCall('fix', 'accessibility');
   else if (act === 'focus') { nativeCall('focusFor', 30); toast('Focus on: short videos are locked for 30 minutes.'); renderFocusCard(); if (typeof noiseFocusStarted === 'function') noiseFocusStarted(); }
   else if (act === 'unfocus') { nativeCall('focusFor', 0); renderFocusCard(); if (typeof noiseFocusEnded === 'function') noiseFocusEnded(); }
+  else if (act === 'friend') { if (typeof openFriendSheet === 'function') openFriendSheet(); }
   else if (act === 'sounds') { if (typeof openNoiseSheet === 'function') openNoiseSheet(); }
   else if (act === 'earn') earnTime();
   else if (act === 'limits') openFocusSettings();
@@ -1359,6 +1361,10 @@ function renderFocusSettings() {
   $('#fs-budget').value = f.budget; budgetLabel();
   $('#fs-blockover').checked = f.blockOver;
   ['ig', 'yt', 'tt'].forEach(a => ($('#fs-app-' + a).checked = f.apps[a]));
+  // Simple mode (no reel counter) locks the whole app, so say so.
+  const whole = (focusReport() || {}).mode !== 'reels';
+  $('#fs-lbl-ig').textContent = whole ? 'Instagram (the whole app)' : 'Instagram Reels (DMs and feed keep working)';
+  $('#fs-lbl-yt').textContent = whole ? 'YouTube (the whole app)' : 'YouTube Shorts (normal videos keep working)';
   $('#fs-morning').checked = f.morningLock; $('#fs-morning-mins').value = f.morningMins;
   $('#fs-wind').checked = f.windDown; $('#fs-wind-mins').value = f.windMins;
   $('#fs-earn-step').value = f.earnStep; $('#fs-earn-mins').value = f.earnMins; $('#fs-earn-max').value = f.earnMax;

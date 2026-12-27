@@ -1,6 +1,6 @@
 [package]
 name = "focusup-desk"
-version = "0.2.1"
+version = "0.2.2"
 description = "GoalStack: life goals, focus timer, alarms, desktop widgets and animated wallpapers"
 edition = "2021"
 rust-version = "1.77"
@@ -19,6 +19,8 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }

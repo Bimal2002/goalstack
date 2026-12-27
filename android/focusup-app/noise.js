@@ -213,3 +213,70 @@ setInterval(() => {
   const r = focusReport();
   if (!r || !(r.focusUntil > Date.now())) noiseFocusEnded();
 }, 15000);
+
+// ---------- Focus with a friend (no server: the code holds the start time and length) ----------
+const FRIEND_KEY = 'focusup.friend';
+let friend = load(FRIEND_KEY, null);
+const makeInvite = (start, min) => `GS-${Math.floor(start / 60000).toString(36).toUpperCase()}-${min}`;
+function parseInvite(text) {
+  const m = /GS-([0-9A-Z]{4,9})-(\d{1,3})/i.exec(String(text || '').trim());
+  if (!m) return null;
+  const start = parseInt(m[1], 36) * 60000, min = Number(m[2]);
+  if (!Number.isFinite(start) || min < 5 || min > 180) return null;
+  if (start > Date.now() + 24 * 3600000 || start + min * 60000 < Date.now()) return null;
+  return { start, min };
+}
+function inviteText(start, min) {
+  return `Focus with me on GoalStack: ${min} minutes starting at ${hhmm(new Date(start))} (my time). In GoalStack, open Focus with a friend and paste this code: ${makeInvite(start, min)}`;
+}
+function friendTick() {
+  if (!friend) return;
+  const left = friend.start + friend.min * 60000 - Date.now();
+  if (left <= 0) { friend = null; save(FRIEND_KEY, null); return; }
+  if (Date.now() >= friend.start) {
+    nativeCall('focusFor', Math.max(1, Math.round(left / 60000)));
+    friend = null; save(FRIEND_KEY, null);
+    toast('Your shared focus has started. Short videos are locked until it ends.');
+    if (typeof renderFocusCard === 'function') renderFocusCard();
+    noiseFocusStarted();
+  }
+}
+setInterval(friendTick, 5000);
+function openFriendSheet() {
+  const body = openModal(friend ? `
+    <h2>Focus with a friend</h2>
+    <p><b>${friend.min} minutes at ${hhmm(new Date(friend.start))}</b></p>
+    <p class="muted small">Code ${makeInvite(friend.start, friend.min)}. It starts by itself if GoalStack is open. Otherwise open it at that time.</p>
+    <div class="edit-actions"><button class="btn danger" id="fr-cancel">Cancel session</button><button class="btn primary" id="fr-share">Share invite</button></div>
+    <button class="btn ghost" id="fr-close">Close</button>` : `
+    <h2>Focus with a friend</h2>
+    <p class="muted small">Pick a time and send the invite. Both phones (or a phone and a PC) start the same focus at the same moment. No account and no server.</p>
+    <label class="field"><span>Length</span><select id="fr-min">${[25, 30, 45, 50, 60, 90].map(m => `<option value="${m}" ${m === 50 ? 'selected' : ''}>${m} min</option>`).join('')}</select></label>
+    <label class="field"><span>Start in</span><select id="fr-in">${[2, 5, 10, 15, 30, 60].map(m => `<option value="${m}" ${m === 5 ? 'selected' : ''}>${m} min</option>`).join('')}</select></label>
+    <button class="btn primary" id="fr-create" style="width:100%">Create and share invite</button>
+    <label class="field"><span>Or join with a code</span><input type="text" id="fr-code" placeholder="GS-1ABC23-50" autocapitalize="characters"></label>
+    <div class="edit-actions"><button class="btn" id="fr-close">Close</button><button class="btn primary" id="fr-join">Join</button></div>`);
+  const q = s => body.querySelector(s);
+  q('#fr-close').onclick = closeModal;
+  const share = async text => {
+    try { if (navigator.share) { await navigator.share({ text }); return; } } catch { /* cancelled */ }
+    try { await navigator.clipboard.writeText(text); toast('Invite copied.'); } catch { toast(text); }
+  };
+  if (friend) {
+    q('#fr-cancel').onclick = () => { friend = null; save(FRIEND_KEY, null); closeModal(); };
+    q('#fr-share').onclick = () => share(inviteText(friend.start, friend.min));
+    return;
+  }
+  q('#fr-create').onclick = () => {
+    const min = +q('#fr-min').value, start = Math.ceil((Date.now() + +q('#fr-in').value * 60000) / 60000) * 60000;
+    friend = { start, min }; save(FRIEND_KEY, friend); closeModal();
+    share(inviteText(start, min));
+  };
+  q('#fr-join').onclick = () => {
+    const f = parseInvite(q('#fr-code').value);
+    if (!f) { toast("That code isn't valid, or the session is over."); return; }
+    friend = f; save(FRIEND_KEY, friend); closeModal();
+    toast(f.start <= Date.now() ? 'Joined. Starting now.' : `Joined. Focus starts at ${hhmm(new Date(f.start))}.`);
+    friendTick();
+  };
+}

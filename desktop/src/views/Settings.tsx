@@ -1,20 +1,24 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAppState, update, replaceState, getState } from "../lib/store";
 import { ACCENTS, BACKDROPS, DEFAULT_AREAS, emptyState, sampleState, uid } from "../lib/model";
 import { AREA_ICONS, AreaIcon } from "../components/Icon";
 import { Section } from "../components/ui";
 import { WIDGET_INFO } from "../widgets/registry";
 import { removeDesktopWidget } from "../widgets/desktop";
-import { isTauri, setAutostart } from "../lib/platform";
+import { isStoreInstall, isTauri, setAutostart } from "../lib/platform";
 import { registerHotkeys } from "../lib/engine";
 import { playSound } from "../lib/sound";
 import { Volume2, X } from "lucide-react";
 import { PhonePanel } from "../components/PhonePanel";
 import { DrivePanel } from "../components/DrivePanel";
+import { driveReady } from "../lib/gdrive";
+import { UpdatePanel } from "../components/UpdatePanel";
 
 export function Settings() {
   const s = useAppState();
   const st = s.settings;
+  const [store, setStore] = useState(false);
+  useEffect(() => void isStoreInstall().then(setStore), []);
   const fileRef = useRef<HTMLInputElement>(null);
   const soundRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState("");
@@ -34,7 +38,7 @@ export function Settings() {
       <header className="view-head">
         <div>
           <h1>Settings</h1>
-          <div className="muted">Everything stays on this PC unless you turn on Google Drive backup. No GoalStack account, no server, no tracking.</div>
+          <div className="muted">Everything stays on this PC unless you sign in with Google for Drive backup. No GoalStack account, no server, no tracking.</div>
         </div>
       </header>
       {msg && <div className="banner">{msg}</div>}
@@ -59,6 +63,18 @@ export function Settings() {
               <button key={a.id} title={a.name} aria-label={a.name} className={`accent-dot ${st.accent === a.id ? "on" : ""}`} style={{ background: `linear-gradient(135deg, ${a.color2}, ${a.color})` }} onClick={() => set((x) => void (x.accent = a.id))} />
             ))}
           </div>
+          <label data-no-translate>
+            Language / भाषा
+            <select value={st.language ?? "en"} onChange={(e) => {
+              const v = e.target.value as "en" | "hi";
+              set((x) => void (x.language = v));
+              // Reload so every label switches; desktop widgets switch the next time they open.
+              window.setTimeout(() => location.reload(), 1500);
+            }}>
+              <option value="en">English</option>
+              <option value="hi">हिन्दी (Hindi)</option>
+            </select>
+          </label>
         </div>
       </Section>
 
@@ -150,6 +166,9 @@ export function Settings() {
       <div className="two-col">
         <Section title="Windows">
           <div className="card form">
+            {store ? (
+              <div className="muted small">To start GoalStack with Windows, turn it on in Windows Settings, then Apps, then Startup.</div>
+            ) : (
             <label className="inline">
               <input
                 type="checkbox"
@@ -161,6 +180,7 @@ export function Settings() {
               />
               Start with Windows, minimised to the tray
             </label>
+            )}
             <label>
               Quick-add hotkey
               <input value={st.quickAddHotkey} onChange={(e) => set((x) => void (x.quickAddHotkey = e.target.value))} onBlur={() => registerHotkeys()} />
@@ -238,8 +258,14 @@ export function Settings() {
         </Section>
       </div>
 
-      <Section title="Google Drive backup">
-        <DrivePanel />
+      {isTauri && driveReady() && (
+        <Section title="Google Drive backup and sync">
+          <DrivePanel />
+        </Section>
+      )}
+
+      <Section title="Updates">
+        <UpdatePanel />
       </Section>
 
       <Section title="Your data">

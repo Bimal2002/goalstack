@@ -72,13 +72,38 @@ $env:CARGO_INCREMENTAL = "0"
 $env:CARGO_PROFILE_RELEASE_DEBUG = "0"
 $env:CARGO_PROFILE_RELEASE_LTO = "false"
 $env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16"
+# Google sign-in: the client is built in from desktop\.env (kept out of git). Without it the Drive section is hidden.
+$envFile = Join-Path $Desk ".env"
+if (-not ((Test-Path $envFile) -and (Select-String -Path $envFile -Pattern '^VITE_GOOGLE_CLIENT_ID=\S+' -Quiet))) {
+  Write-Host "Note: desktop\.env has no VITE_GOOGLE_CLIENT_ID, so this build has no Google Drive backup. See desktop\README.md." -ForegroundColor Yellow
+}
+# Auto-update: the installer is signed with the update key so installed apps accept it.
+# The private key stays outside the repo (back it up: without it, installed apps can't update).
+$UpdateKey = Join-Path $HOME ".tauri\goalstack-updater.key"
+if (-not (Test-Path $UpdateKey)) { Fail "Update signing key not found at $UpdateKey. Restore it from your backup (or create a new one with: npx tauri signer generate -w `"$UpdateKey`", then put the new .pub text in desktop\src-tauri\tauri.conf.json; older installs then need a manual reinstall)." }
+$env:TAURI_SIGNING_PRIVATE_KEY = Get-Content $UpdateKey -Raw
+$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""
 npm run tauri build
 if ($LASTEXITCODE -ne 0) { Fail "Desktop build failed." }
+Remove-Item Env:TAURI_SIGNING_PRIVATE_KEY -ErrorAction SilentlyContinue
 $setup = Get-ChildItem "src-tauri\target\release\bundle\nsis\*_${Version}_x64-setup.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $setup) { $setup = Get-ChildItem "src-tauri\target\release\bundle\nsis\*setup.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1 }
 $exeOut = Join-Path $Out "GoalStack-$Version-setup.exe"
 Copy-Item $setup.FullName $exeOut -Force
 Write-Host "Installer: $exeOut"
+$sigFile = "$($setup.FullName).sig"
+if (-not (Test-Path $sigFile)) { Fail "The update signature ($sigFile) was not made." }
+$Repo = (gh repo view --json nameWithOwner -q .nameWithOwner 2>$null)
+if (-not $Repo) { $Repo = "Bimal2002/goalstack" }
+$latest = [ordered]@{
+  version  = $Version
+  notes    = $(if ($Notes) { $Notes } else { "GoalStack $Version" })
+  pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+  platforms = @{ "windows-x86_64" = @{ signature = (Get-Content $sigFile -Raw).Trim(); url = "https://github.com/$Repo/releases/download/v$Version/GoalStack-$Version-setup.exe" } }
+}
+$latestOut = Join-Path $Out "latest.json"
+Write-Utf8 (New-Item -ItemType File -Force $latestOut).FullName ($latest | ConvertTo-Json -Depth 5)
+Write-Host "Update manifest: $latestOut"
 Set-Location $Root
 
 # ---------- Android APK ----------
@@ -135,7 +160,7 @@ if ($LASTEXITCODE -ne 0) { Fail "Pushing the tag failed." }
 
 # ---------- GitHub release ----------
 Step "Publishing the GitHub release $Tag"
-$files = @($exeOut)
+$files = @($exeOut, $latestOut)
 if ($apkOut) { $files += $apkOut }
 $ghArgs = @("release", "create", $Tag) + $files + @("--title", "GoalStack $Tag")
 if ($NotesFile) { $ghArgs += @("--notes-file", $NotesFile) }

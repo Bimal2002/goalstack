@@ -3,7 +3,8 @@ import "@fontsource-variable/inter";
 import "@fontsource/instrument-serif/400.css";
 import "@fontsource/instrument-serif/400-italic.css";
 import "./styles.css";
-import { loadState } from "./lib/store";
+import { getState, loadState } from "./lib/store";
+import { startLanguage } from "./lib/i18n";
 import { startTheme } from "./lib/theme";
 import { App } from "./App";
 import { WidgetWindow } from "./windows/WidgetWindow";
@@ -27,6 +28,7 @@ function route() {
 async function boot() {
   await loadState();
   startTheme();
+  startLanguage(getState().settings.language);
   const { path, q } = route();
   document.body.dataset.window = path.slice(1) || "main";
   const root = createRoot(document.getElementById("root")!);

@@ -114,38 +114,48 @@ The shared day score is the same on both: top 3 (30), habits (25), focus minutes
 
 How it works: `src-tauri/src/phone.rs` opens a small HTTP server only after a phone is paired. It answers only devices on the home network that send the pairing key, and hands each sync to `src/lib/phone.ts`, which merges it. Windows asks once whether GoalStack may use the network: allow Private networks.
 
-## Google Drive backup (optional)
+## Google sign-in and Drive backup (set up once by the app's owner)
 
-GoalStack can copy your plan to your own Google Drive, into Drive's hidden app folder. Only GoalStack can see that folder, and the app cannot see your other Drive files (it asks only for the `drive.appdata` permission). There is no GoalStack server. It backs up every 10 minutes when something changed, keeps the latest copy plus one copy per day for 14 days, and you can restore any of them from Settings > Google Drive backup.
+Your customers only ever see one **Sign in with Google** button, on the PC (Settings > Google Drive backup and sync) and on the phone (Settings). After they sign in, GoalStack copies their plan to a hidden app folder in **their own** Google Drive and keeps the phone and PC in step. GoalStack can't see their other Drive files (it asks only for the `drive.appdata` permission), and there is no GoalStack server.
 
-Google needs to know which app is asking, so you create a free sign-in client once:
+To make that button work, you, as the owner, create one Google sign-in client and build it into the apps. **Until you do, the Drive section is hidden** on the PC and the phone, so customers never see anything they can't use.
 
-1. Open https://console.cloud.google.com/ and create a project (for example "GoalStack").
-2. APIs & Services > Library: search for **Google Drive API** and click **Enable**.
-3. APIs & Services > OAuth consent screen (Google Auth Platform): choose **External**, fill in the app name and your email, and save.
-   - Under **Data access**, add the scope `.../auth/drive.appdata`.
-   - Under **Audience**, add your own Google address as a **test user**. (Test mode works for up to 100 test users. To let anyone sign in, publish the app; `drive.appdata` is not a restricted scope.)
-4. APIs & Services > Credentials > **Create credentials > OAuth client ID** > Application type **Desktop app**. Copy the **Client ID** and **Client secret**.
-5. Either paste them in GoalStack under Settings > Google Drive backup, or build them into the app by creating a file `.env` next to `package.json`:
+### 1. Google Cloud project (about 15 minutes)
+1. Open https://console.cloud.google.com/ and create a project named **GoalStack**.
+2. **APIs & Services > Library**: search **Google Drive API** and click **Enable**.
+3. **Google Auth Platform > Branding**: app name **GoalStack**, your support email, and the developer contact email. Add these links:
+   - App home page: `https://github.com/Bimal2002/goalstack`
+   - Privacy policy: `https://github.com/Bimal2002/goalstack/blob/master/PRIVACY.md`
+   Leave the logo empty. Adding one makes Google ask for brand verification.
+4. **Google Auth Platform > Audience**: choose **External**.
+5. **Google Auth Platform > Data access**: add the scope `https://www.googleapis.com/auth/drive.appdata` ("See, create, and delete its own configuration data in your Google Drive"). Google lists it as **non-sensitive**.
+6. **Google Auth Platform > Audience > Publish app** (to "In production"). With only non-sensitive scopes Google doesn't make you go through app verification, so any Google account can sign in. While the app is still "Testing", only the test users you add can sign in, and their sign-in expires after 7 days.
 
+### 2. Windows client
+1. **Clients > Create client > Desktop app**, named "GoalStack Windows". Copy the **Client ID** and **Client secret**.
+2. Create a file named `.env` in the `desktop` folder, next to `package.json`, on your PC only:
    ```
    VITE_GOOGLE_CLIENT_ID=1234-abc.apps.googleusercontent.com
    VITE_GOOGLE_CLIENT_SECRET=GOCSPX-...
    ```
+   `.env` is in `.gitignore` and `release.ps1` refuses to commit it. Google doesn't treat a desktop app's secret as a real secret, because it ships inside the app, but keep it out of the public repo anyway.
+3. For builds on GitHub Actions, add repository secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` under Settings > Secrets and variables > Actions. The workflow passes them to the build.
 
-   then rebuild. For a desktop app Google does not treat this secret as truly secret, but keep `.env` out of git.
-6. Click **Connect Google Drive**. Your browser opens Google's sign-in page; after you allow access, the browser shows "Google Drive is connected" and the first backup runs.
-7. **For phone sync through Drive** (same project, one more client): Credentials > **Create credentials > OAuth client ID** > Application type **Android**.
-   - Package name: `com.focusup.app` (the app's internal id; it stays the same after the GoalStack rename).
-   - SHA-1 certificate fingerprint: `90:5B:60:F4:7B:A7:48:26:C0:97:AC:8C:55:05:00:C2:03:18:99:B6` (the fingerprint of the release key that signs the published APK; it is public, not a secret). If you ever sign with a different key, get its fingerprint with `keytool -list -v -keystore focusup-release.jks`.
-   - Nothing needs to be copied into the phone app: Google recognises it by package name and fingerprint.
-   - On the phone, open Settings > **Sync through Google Drive** and sign in with the **same Google account** (it must also be a test user). On the PC, keep "Sync with my phone through Drive" on under Settings > Google Drive backup.
+### 3. Android client
+1. **Clients > Create client > Android**, named "GoalStack Android":
+   - Package name: `com.focusup.app` (the app's internal id, unchanged after the rename).
+   - SHA-1: `90:5B:60:F4:7B:A7:48:26:C0:97:AC:8C:55:05:00:C2:03:18:99:B6` (the release key's fingerprint. It's public, not a secret. For another key, run `keytool -list -v -keystore focusup-release.jks`).
+   Nothing gets copied into the phone app: Google recognises it by package name and fingerprint.
+2. Turn the phone's sign-in on: add the line `googleDrive=true` to `android/focusup-android/keystore.properties` (local only, never committed), or set the environment variable `GOALSTACK_GOOGLE_DRIVE=true`.
+3. If you later publish on Google Play with Play App Signing, add a second Android client with the SHA-1 that Play Console shows under App signing.
 
-Both apps then share the hidden app folder of this project: the phone writes `goalstack-sync-phone.json` and the PC answers with `goalstack-sync-pc.json` every 3 minutes, so tasks, habits, focus and the day score stay in step away from home Wi-Fi. Wi-Fi sync keeps working without any of this.
+### 4. Build and release
+Run `scripts\release.ps1` as usual. If `.env` is missing, it warns you that the build will have no Drive section. Installs made before this have no built-in client, so customers need the new version.
 
-The sign-in is stored in `google.json` in the app's data folder. It is never included in exports or in the copies sent to Drive, and the phone pairing key is blanked in those copies too.
-
-**Phone:** GoalStack for Android uses Android's own backup to your Google account (Settings > Google > Backup on the phone). It includes the plan, settings and history, but not the PC pairing, so after restoring on a new phone you scan the QR code again.
+### How it works
+- PC: backs up every 10 minutes when something changed. It keeps the latest copy plus one copy per day for 14 days, and any of them can be restored. The sign-in is stored in `google.json` in the app's data folder. It is never included in exports or Drive copies.
+- Phone and PC sync: the phone writes `goalstack-sync-phone.json` and the PC answers with `goalstack-sync-pc.json` every 3 minutes in that hidden folder. Both must use the same Google account. Wi-Fi sync works without any of this.
+- The phone also uses Android's own backup to the Google account (Settings > Google > Backup on the phone).
 
 ## Good to know
 

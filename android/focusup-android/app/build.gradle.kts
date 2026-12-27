@@ -14,12 +14,18 @@ android {
     namespace = "com.focusup.app"
     compileSdk = 36
 
+    buildFeatures { buildConfig = true }
+
     defaultConfig {
         applicationId = "com.focusup.app"
         minSdk = 26
         targetSdk = 36
         versionCode = (project.property("proofVersionCode") as String).toInt()
         versionName = project.property("proofVersionName") as String
+        // Google sign-in for Drive sync: only on when the owner has set up the Android OAuth client.
+        // Turn it on with googleDrive=true in keystore.properties (local only) or GOALSTACK_GOOGLE_DRIVE=true.
+        val googleDrive = (keystoreProps.getProperty("googleDrive") ?: System.getenv("GOALSTACK_GOOGLE_DRIVE") ?: "false").toBoolean()
+        buildConfigField("boolean", "GOOGLE_DRIVE", googleDrive.toString())
     }
 
     signingConfigs {
@@ -40,6 +46,12 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (keystoreProps.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
         }
+        // Google Play build: the same app without the Accessibility reel counter (src/play/AndroidManifest.xml
+        // removes it), so it uses "simple mode" and locks whole apps. Build with: gradlew bundlePlay
+        create("play") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+        }
     }
 
     compileOptions {
@@ -58,7 +70,7 @@ android {
 // The app's screens come from ../focusup-app (the same files as the web version).
 val copyWebApp by tasks.registering(Copy::class) {
     from(rootProject.file("../focusup-app")) {
-        include("index.html", "styles.css", "theme.css", "app.js", "theme.js", "icons.js", "plan.js", "sync.js", "noise.js", "icon.svg", "vendor/**", "models/**", "sounds/**", "fonts/**")
+        include("index.html", "styles.css", "theme.css", "app.js", "theme.js", "icons.js", "plan.js", "sync.js", "noise.js", "i18n.js", "icon.svg", "vendor/**", "models/**", "sounds/**", "fonts/**")
     }
     into(layout.buildDirectory.dir("generated/webapp/www"))
 }
