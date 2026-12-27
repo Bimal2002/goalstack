@@ -4,6 +4,8 @@
     <!-- Only what an alarm clock and the reel counter need. No location, contacts, storage or phone access. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Lets the user set a GoalStack scene as the phone wallpaper (a normal, install-time permission). -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

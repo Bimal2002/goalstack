@@ -2,6 +2,7 @@
 // Each scene gets the canvas size once and then a frame call with time in seconds.
 
 import type { SceneId } from "../lib/model";
+import { bokeh, contours, diya, fireflies, gradient, lotus, mandala, marigold, mountains, nebula, neon, silk, snow, zen } from "./scenesExtra";
 
 export interface Scene {
   frame(ctx: CanvasRenderingContext2D, t: number, w: number, h: number, mouse: { x: number; y: number }): void;
@@ -303,6 +304,21 @@ export function makeScene(id: SceneId, hue: number, w: number, h: number): Scene
       return focus(hue);
     case "celebrate":
       return celebrate(hue, w);
+    case "mountains": return mountains(hue);
+    case "fireflies": return fireflies(hue);
+    case "snow": return snow(hue);
+    case "mandala": return mandala(hue);
+    case "diya": return diya(hue);
+    case "marigold": return marigold(hue);
+    case "lotus": return lotus(hue);
+    case "silk": return silk(hue);
+    case "bokeh": return bokeh(hue);
+    case "gradient": return gradient(hue);
+    case "zen": return zen(hue);
+    case "neon": return neon(hue);
+    case "nebula": return nebula(hue);
+    case "contours": return contours(hue);
+    default: return aurora(hue);
   }
 }
 
@@ -315,4 +331,53 @@ export const SCENE_LABEL: Record<SceneId, string> = {
   sunrise: "Live sky (follows the time)",
   focus: "Focus breathing",
   celebrate: "Day won fireworks",
+  mountains: "Mountain dusk",
+  fireflies: "Fireflies",
+  snow: "Snowfall",
+  mandala: "Golden mandala",
+  diya: "Diya lights",
+  marigold: "Marigold petals",
+  lotus: "Lotus pond",
+  silk: "Gold silk",
+  bokeh: "Soft lights",
+  gradient: "Colour clouds",
+  zen: "Zen garden",
+  neon: "Neon horizon",
+  nebula: "Nebula",
+  contours: "Contour lines",
 };
+
+export type SceneCat = "classy" | "cool" | "calm" | "nature" | "indian" | "space";
+export const SCENE_CATS: { id: SceneCat; name: string }[] = [
+  { id: "classy", name: "Classy" },
+  { id: "cool", name: "Cool" },
+  { id: "calm", name: "Calm" },
+  { id: "nature", name: "Nature" },
+  { id: "indian", name: "Indian" },
+  { id: "space", name: "Space" },
+];
+/** Which groups each scene shows under. The special focus and fireworks scenes are not listed. */
+export const SCENE_TAGS: Partial<Record<SceneId, SceneCat[]>> = {
+  silk: ["classy"],
+  mandala: ["classy", "indian"],
+  bokeh: ["classy", "calm"],
+  gradient: ["classy", "calm"],
+  neon: ["cool"],
+  contours: ["cool", "classy"],
+  particles: ["cool", "space"],
+  nebula: ["cool", "space"],
+  starfield: ["space", "cool"],
+  aurora: ["calm", "space"],
+  zen: ["calm", "classy"],
+  rain: ["calm", "nature"],
+  waves: ["nature", "calm"],
+  sunrise: ["nature"],
+  mountains: ["nature", "calm"],
+  fireflies: ["nature"],
+  snow: ["nature", "calm"],
+  diya: ["indian"],
+  marigold: ["indian"],
+  lotus: ["indian", "nature"],
+};
+/** Every scene a person can pick, newest first. */
+export const PICKABLE_SCENES = Object.keys(SCENE_TAGS) as SceneId[];

@@ -28,6 +28,8 @@
 
     <section class="today-card" id="today-card"></section>
 
+    <section class="quote-card" id="quote-card"></section>
+
     <section class="focus-card" id="focus-card"></section>
 
     <section class="hero" id="next-alarm"></section>
@@ -154,6 +156,8 @@
     <div class="field"><span>Accent colour</span><div class="accents" id="s-accents"></div></div>
     <label class="field" data-no-translate><span>Language / भाषा</span><select id="s-lang"><option value="en">English</option><option value="hi">हिन्दी (Hindi)</option></select></label>
 
+    <button class="btn" id="btn-wallpapers" style="width:100%"><i data-ico="palette"></i>Phone wallpapers &amp; quotes</button>
+
     <h2>Your PC</h2>
     <p class="muted small">Pair with GoalStack on your PC to keep tasks, habits and your day score in step, and to let a focus session on the PC lock short videos here. Syncs over your home Wi-Fi only.</p>
     <button class="btn" id="btn-pc" style="width:100%">Connect to PC</button>
@@ -174,6 +178,30 @@
     <h2>History</h2>
     <ul id="history" class="history"></ul>
     <p class="muted small center" id="s-version"></p>
+  </main>
+
+  <!-- PHONE WALLPAPERS -->
+  <main id="view-wall" class="view">
+    <header class="top">
+      <button class="icon-btn" id="btn-wall-back" aria-label="Back"><i data-ico="arrow-left"></i></button>
+      <h1>Wallpapers</h1>
+      <span></span>
+    </header>
+    <div class="wall-hero">
+      <img id="wall-preview" alt="Wallpaper preview" width="135" height="292">
+      <div class="wall-side">
+        <b id="wall-name"></b>
+        <label class="inline"><input type="checkbox" id="wall-quote"> Today's quote on it</label>
+        <label class="field" id="wall-which-row"><span>Use on</span>
+          <select id="wall-which"><option value="3">Home &amp; lock screen</option><option value="1">Home screen</option><option value="2">Lock screen</option></select>
+        </label>
+        <label class="inline" id="wall-daily-row"><input type="checkbox" id="wall-daily"> New quote each day</label>
+        <button class="btn primary" id="wall-set">Set as wallpaper</button>
+      </div>
+    </div>
+    <div class="wall-cats" id="wall-cats"></div>
+    <div class="wall-grid" id="wall-grid"></div>
+    <p class="muted small center">All scenes are drawn by GoalStack on your phone. Quotes are credited to their authors; the Indian ones show the Hindi or Sanskrit line when the app language is Hindi.</p>
   </main>
 
   <!-- FOCUS LIMITS -->
@@ -269,6 +297,8 @@
   <script src="plan.js"></script>
   <script src="sync.js"></script>
   <script src="noise.js"></script>
+  <script src="art.js"></script>
+  <script src="wall.js"></script>
   <script src="i18n.js"></script>
 </body>
 </html>

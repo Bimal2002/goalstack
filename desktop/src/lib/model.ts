@@ -1,3 +1,4 @@
+import { defaultQuoteSettings, type QuoteSettings } from "./quotes";
 import { Level, periodKey, dayKey, addDays } from "./dates";
 import { normaliseAreaIcon } from "../components/Icon";
 
@@ -128,7 +129,10 @@ export interface DesktopWidget {
   style: "glass" | "solid" | "minimal";
 }
 
-export type SceneId = "aurora" | "particles" | "starfield" | "rain" | "waves" | "sunrise" | "focus" | "celebrate";
+export type SceneId =
+  | "aurora" | "particles" | "starfield" | "rain" | "waves" | "sunrise" | "focus" | "celebrate"
+  | "mountains" | "fireflies" | "snow" | "mandala" | "diya" | "marigold" | "lotus"
+  | "silk" | "bokeh" | "gradient" | "zen" | "neon" | "nebula" | "contours";
 
 export interface WallpaperSettings {
   enabled: boolean;
@@ -229,6 +233,8 @@ export interface AppState {
   alarms: Alarm[];
   countdowns: Countdown[];
   quotes: string[];
+  /** Which quotes show on the wallpaper and the quote widget. */
+  quoteSettings: QuoteSettings;
   customSound?: string; // data URL of the user's own sound
   timer: TimerState;
   widgets: DesktopWidget[];
@@ -373,13 +379,8 @@ export function sampleState(): AppState {
       { id: uid(), time: "21:30", days: [0, 1, 2, 3, 4, 5, 6], label: "Plan tomorrow", sound: "birds", snoozeMin: 10, enabled: true, kind: "ring" },
     ],
     countdowns: [{ id: uid(), title: "New Year", date: dayKey(new Date(now.getFullYear() + 1, 0, 1)) }],
-    quotes: [
-      "Small steps every day.",
-      "Discipline is choosing what you want most over what you want now.",
-      "You do not rise to your goals, you fall to your systems.",
-      "Done is better than perfect.",
-      "Focus on the next right thing.",
-    ],
+    quotes: [],
+    quoteSettings: defaultQuoteSettings(),
     timer: defaultTimer(),
     widgets: [],
     wallpaper: defaultWallpaper(),
@@ -407,6 +408,7 @@ export function migrate(raw: unknown): AppState {
       timeScenes: { ...defaultWallpaper().timeScenes, ...(s.wallpaper?.timeScenes ?? {}) },
     },
     settings: { ...defaultSettings(), ...(s.settings ?? {}), pomodoro: { ...defaultSettings().pomodoro, ...(s.settings?.pomodoro ?? {}) } },
+    quoteSettings: { ...defaultQuoteSettings(), ...(s.quoteSettings ?? {}) },
     scoreHistory: s.scoreHistory ?? {},
     phoneDays: s.phoneDays ?? {},
     deletedGoals: s.deletedGoals ?? {},

@@ -7,6 +7,7 @@ import { dayKey, daysBetween, fmtClock, parseDay } from "../lib/dates";
 import { timerRemaining } from "../lib/actions";
 import { desktopState } from "../lib/platform";
 import { Check, Circle } from "lucide-react";
+import { pickQuote } from "../lib/quotes";
 
 export function activeScene(s: AppState, now = new Date()): { scene: SceneId; special: boolean } {
   const wp = s.wallpaper;
@@ -129,7 +130,7 @@ function InfoLayer({ s, preview }: { s: AppState; preview?: boolean }) {
   const top = dayTasks(s, dayKey()).filter((t) => t.top3);
   const y = String(new Date().getFullYear());
   const nextCd = [...s.countdowns].filter((c) => c.date >= dayKey()).sort((a, b) => a.date.localeCompare(b.date))[0];
-  const q = s.quotes.length ? s.quotes[Math.floor(Date.now() / 86400000) % s.quotes.length] : "";
+  const q = pickQuote(s.quoteSettings, s.quotes);
   const t = s.timer;
   const goal = s.goals.find((g) => g.id === t.goalId);
   if (!Object.values(i).some(Boolean)) return null;
@@ -167,7 +168,13 @@ function InfoLayer({ s, preview }: { s: AppState; preview?: boolean }) {
           <b>{daysBetween(new Date(), parseDay(nextCd.date))}</b> days to {nextCd.title}
         </div>
       )}
-      {i.quote && q && <div className="wp-quote">“{q}”</div>}
+      {i.quote && q && (
+        <div className="wp-quote">
+          “{q.t}”
+          {s.quoteSettings.hindi && q.hi && <div className="wp-quote-hi">{q.hi}</div>}
+          {q.a && q.a !== "GoalStack" && <div className="wp-quote-by">{q.a}</div>}
+        </div>
+      )}
     </div>
   );
 }

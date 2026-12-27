@@ -126,7 +126,7 @@ if (-not $SkipApk) {
   $g = $g -replace 'proofVersionCode=\d+', "proofVersionCode=$code" -replace 'proofVersionName=[^\r\n]+', "proofVersionName=$Version"
   Write-Utf8 $gp $g
   $p = Start-Process -FilePath "$AndroidDir\gradlew.bat" -WorkingDirectory $AndroidDir -NoNewWindow -Wait -PassThru `
-    -ArgumentList "assembleRelease", "--no-daemon", "-x", "lintVitalAnalyzeRelease", "-x", "lintVitalReportRelease", "-x", "lintVitalRelease", "-Dorg.gradle.jvmargs=-Xmx1g", "-Dorg.gradle.workers.max=1"
+    -ArgumentList "assembleRelease", "--no-daemon", "-x", "lintVitalAnalyzeRelease", "-x", "lintVitalReportRelease", "-x", "lintVitalRelease", "`"-Dorg.gradle.jvmargs=-Xmx800m -XX:ReservedCodeCacheSize=64m -XX:+UseSerialGC -XX:CICompilerCount=2`"", "-Dorg.gradle.workers.max=1"
   if ($p.ExitCode -ne 0) { Fail "Android build failed." }
   $apkOut = Join-Path $Out "GoalStack-$Version.apk"
   Copy-Item "$AndroidDir\app\build\outputs\apk\release\app-release.apk" $apkOut -Force

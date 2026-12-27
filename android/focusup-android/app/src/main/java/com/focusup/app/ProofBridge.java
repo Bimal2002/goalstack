@@ -1,6 +1,9 @@
 package com.focusup.app;
 
+import android.app.WallpaperManager;
 import android.content.ContentValues;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
@@ -40,6 +43,36 @@ public final class ProofBridge {
     public String status() { return act.status(); }
 
     /** True when this build has Google sign-in for Drive sync set up. */
+    /**
+     * Sets a picture the page drew as the phone wallpaper. which: 1 home, 2 lock, 3 both.
+     * Returns "ok" or a short reason. Only JPEG/PNG up to 12 MB and 4096 px a side are accepted.
+     */
+    @JavascriptInterface
+    public String setWallpaper(String base64, int which) {
+        try {
+            if (base64 == null || base64.length() > 16_000_000) return "picture too large";
+            byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o);
+            if (o.outWidth <= 0 || o.outHeight <= 0 || o.outWidth > 4096 || o.outHeight > 4096) return "not a picture";
+            Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+            if (bmp == null) return "not a picture";
+            WallpaperManager wm = WallpaperManager.getInstance(act);
+            if (!wm.isWallpaperSupported() || (Build.VERSION.SDK_INT >= 24 && !wm.isSetWallpaperAllowed())) return "this phone does not allow apps to change the wallpaper";
+            int flags = 0;
+            if ((which & 1) != 0) flags |= WallpaperManager.FLAG_SYSTEM;
+            if ((which & 2) != 0) flags |= WallpaperManager.FLAG_LOCK;
+            if (flags == 0) flags = WallpaperManager.FLAG_SYSTEM | WallpaperManager.FLAG_LOCK;
+            wm.setBitmap(bmp, null, true, flags);
+            bmp.recycle();
+            return "ok";
+        } catch (Exception e) {
+            Log.w(TAG, "setWallpaper", e);
+            return "could not set it";
+        }
+    }
+
     @JavascriptInterface
     public boolean hasDrive() { return BuildConfig.GOOGLE_DRIVE; }
 

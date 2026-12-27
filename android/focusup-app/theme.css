@@ -192,3 +192,26 @@ ul.disc li { padding-left: 2px; }
 .noise-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 12px; }
 .noise-tile { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 12px; border-radius: 14px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: var(--card2, rgba(255,255,255,.04)); color: inherit; font: inherit; }
 .noise-tile.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+
+/* Quote of the day and wallpapers */
+.quote-card { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 16px 18px; margin-bottom: 12px; box-shadow: var(--shadow); }
+.quote-card[hidden] { display: none; }
+.quote-card .q-text { font-family: "Instrument Serif", Georgia, serif; font-size: 21px; line-height: 1.25; margin: 0; }
+.quote-card .q-hi, .wall-side .q-hi { font-size: 14px; opacity: 0.8; margin: 6px 0 0; }
+.quote-card .q-by { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.6; margin: 8px 0 0; }
+.quote-card .q-by::before { content: "— "; }
+.q-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.wall-hero { display: flex; gap: 14px; align-items: flex-start; }
+.wall-hero img { width: 135px; height: 292px; border-radius: 16px; object-fit: cover; background: #111; box-shadow: 0 8px 24px rgba(0,0,0,0.4); transition: opacity .2s; flex: none; }
+.wall-side { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 0; }
+.wall-side b { font-size: 17px; }
+.wall-side .btn { width: 100%; }
+.wall-cats { display: flex; gap: 6px; overflow-x: auto; margin: 16px 0 10px; padding-bottom: 4px; }
+.chip-btn { flex: none; border: 1px solid var(--line, rgba(255,255,255,0.12)); background: transparent; color: inherit; border-radius: 99px; padding: 6px 12px; font: inherit; font-size: 13px; }
+.chip-btn.on { background: var(--accent, #f5b74f); color: #111; border-color: transparent; }
+.wall-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.wall-tile { border: 2px solid transparent; background: none; color: inherit; padding: 0; border-radius: 14px; font: inherit; font-size: 11.5px; text-align: center; }
+.wall-tile img { width: 100%; aspect-ratio: 9 / 16; border-radius: 12px; object-fit: cover; background: rgba(255,255,255,0.06); display: block; margin-bottom: 4px; }
+.wall-tile.on { border-color: var(--accent, #f5b74f); }
+label.inline { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+#view-wall [hidden] { display: none !important; }

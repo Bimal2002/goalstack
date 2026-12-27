@@ -13,6 +13,7 @@ import { PhonePanel } from "../components/PhonePanel";
 import { DrivePanel } from "../components/DrivePanel";
 import { driveReady } from "../lib/gdrive";
 import { UpdatePanel } from "../components/UpdatePanel";
+import { QUOTE_CATS, QUOTES, pickQuote, type QuoteSettings } from "../lib/quotes";
 
 export function Settings() {
   const s = useAppState();
@@ -251,10 +252,7 @@ export function Settings() {
         </Section>
 
         <Section title="Quotes and affirmations">
-          <div className="card form">
-            <textarea rows={7} value={s.quotes.join("\n")} onChange={(e) => update((d) => void (d.quotes = e.target.value.split("\n").filter((x, i, arr) => x.trim() || i === arr.length - 1)))} />
-            <div className="muted small">One per line. A different one shows each day.</div>
-          </div>
+          <QuoteSettingsCard />
         </Section>
       </div>
 
@@ -295,6 +293,68 @@ export function Settings() {
           <span className="muted small">{isTauri ? "Saved automatically in your user folder, with a daily backup for the last 14 days." : "Browser preview: saved in this browser only."}</span>
         </div>
       </Section>
+    </div>
+  );
+}
+
+function QuoteSettingsCard() {
+  const s = useAppState();
+  const qs = s.quoteSettings;
+  const [peek, setPeek] = useState(0);
+  const setQ = (fn: (q: QuoteSettings) => void) => update((d) => fn(d.quoteSettings));
+  const q = pickQuote(qs, s.quotes, Date.now(), peek);
+  return (
+    <div className="card form">
+      {q ? (
+        <div className="quote-preview">
+          “{q.t}”
+          {qs.hindi && q.hi && <div className="w-quote-hi">{q.hi}</div>}
+          {q.a && q.a !== "GoalStack" && <div className="w-quote-by">{q.a}</div>}
+        </div>
+      ) : (
+        <div className="muted small">No quotes chosen. Turn on the built-in quotes or add your own lines.</div>
+      )}
+      <div className="row-inline">
+        <button className="btn ghost sm" onClick={() => setPeek((p) => p + 1)}>Show another</button>
+        <span className="muted small">{peek ? "Preview only. The wallpaper keeps today's quote." : "Today's quote"}</span>
+      </div>
+      <label className="inline">
+        <input type="checkbox" checked={qs.builtIn} onChange={(e) => setQ((x) => void (x.builtIn = e.target.checked))} /> Built-in quotes ({QUOTES.length})
+      </label>
+      {qs.builtIn && (
+        <div className="quote-cats">
+          {QUOTE_CATS.map((c) => (
+            <label key={c.id} className="inline chip-check">
+              <input
+                type="checkbox"
+                checked={qs.cats.includes(c.id)}
+                onChange={(e) => setQ((x) => void (x.cats = e.target.checked ? [...x.cats, c.id] : x.cats.filter((k) => k !== c.id)))}
+              />
+              {c.name} ({QUOTES.filter((x) => x.cat === c.id).length})
+            </label>
+          ))}
+        </div>
+      )}
+      <label className="inline">
+        <input type="checkbox" checked={qs.hindi} onChange={(e) => setQ((x) => void (x.hindi = e.target.checked))} /> Also show the Hindi or Sanskrit line when there is one
+      </label>
+      <label>
+        Change the quote
+        <select value={qs.rotate} onChange={(e) => setQ((x) => void (x.rotate = e.target.value as QuoteSettings["rotate"]))}>
+          <option value="daily">Every day</option>
+          <option value="hourly">Every hour</option>
+          <option value="15min">Every 15 minutes</option>
+        </select>
+      </label>
+      <label className="inline">
+        <input type="checkbox" checked={qs.own} onChange={(e) => setQ((x) => void (x.own = e.target.checked))} /> My own lines
+      </label>
+      {qs.own && (
+        <>
+          <textarea rows={5} value={s.quotes.join("\n")} onChange={(e) => update((d) => void (d.quotes = e.target.value.split("\n").filter((x, i, arr) => x.trim() || i === arr.length - 1)))} />
+          <div className="muted small">One per line. They mix in with the built-in quotes.</div>
+        </>
+      )}
     </div>
   );
 }

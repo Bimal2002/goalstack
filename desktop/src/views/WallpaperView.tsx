@@ -1,20 +1,42 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAppState, update } from "../lib/store";
 import { SceneId, WallpaperSettings } from "../lib/model";
-import { SCENE_LABEL } from "../wallpaper/scenes";
+import { PICKABLE_SCENES, SCENE_CATS, SCENE_LABEL, SCENE_TAGS, type SceneCat } from "../wallpaper/scenes";
+import { renderStill } from "../wallpaper/still";
+import { pickQuote } from "../lib/quotes";
 import { Wallpaper } from "../wallpaper/Wallpaper";
 import { Section } from "../components/ui";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { invoke, isTauri, pickImagePath, pickMedia, setWindowsWallpaper, setWindowsWallpaperImage } from "../lib/platform";
-import { makeScene } from "../wallpaper/scenes";
 
-const SCENES = Object.keys(SCENE_LABEL).filter((k) => k !== "focus" && k !== "celebrate") as SceneId[];
+const SCENES = PICKABLE_SCENES;
+
+// Thumbnails are stills, made once, so a grid of 20 scenes doesn't run 20 animations.
+const thumbCache = new Map<string, string>();
+function SceneThumb({ id, hue }: { id: SceneId; hue: number }) {
+  const key = `${id}:${hue}`;
+  const [src, setSrc] = useState(thumbCache.get(key) ?? "");
+  useEffect(() => {
+    if (thumbCache.has(key)) return setSrc(thumbCache.get(key)!);
+    let live = true;
+    renderStill(id, hue, 320, 200, 1, { warmup: 3 }).then((c) => {
+      const u = c.toDataURL("image/jpeg", 0.85);
+      thumbCache.set(key, u);
+      if (live) setSrc(u);
+    });
+    return () => void (live = false);
+  }, [key]);
+  return src ? <img src={src} alt="" /> : <div className="skeleton" />;
+}
 
 export function WallpaperView() {
   const s = useAppState();
   const wp = s.wallpaper;
   const [err, setErr] = useState("");
   const [winMsg, setWinMsg] = useState("");
+  const [cat, setCat] = useState<SceneCat | "all">("all");
+  const [stillQuote, setStillQuote] = useState(true);
+  const shown = cat === "all" ? SCENES : SCENES.filter((k) => SCENE_TAGS[k]?.includes(cat));
 
   const chooseWindowsWallpaper = async () => {
     setWinMsg("");
@@ -33,17 +55,8 @@ export function WallpaperView() {
     try {
       const dpr = window.devicePixelRatio || 1;
       const w = Math.round(window.screen.width), h = Math.round(window.screen.height);
-      const c = document.createElement("canvas");
-      c.width = Math.round(w * dpr);
-      c.height = Math.round(h * dpr);
-      const ctx = c.getContext("2d")!;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const sc = makeScene(id, wp.hue, w, h);
-      // Run the scene for a few seconds so particles, stars and rain fill the screen.
-      for (let i = 0; i <= 150; i++) {
-        sc.frame(ctx, i / 30, w + 40, h, { x: w / 2, y: h / 2 }); // a little wider, so no edge is left unpainted
-        if (i % 30 === 0) await new Promise((r) => setTimeout(r, 0));
-      }
+      const quote = stillQuote ? pickQuote(s.quoteSettings, s.quotes) : null;
+      const c = await renderStill(id, wp.hue, w, h, dpr, { quote: quote && { ...quote, hi: s.quoteSettings.hindi ? quote.hi : undefined } });
       await setWindowsWallpaperImage(c.toDataURL("image/jpeg", 0.95));
       setWinMsg(`Done. ${SCENE_LABEL[id]} is now your Windows wallpaper.`);
     } catch (e) {
@@ -96,6 +109,12 @@ export function WallpaperView() {
         </div>
       )}
 
+      <div className="scene-cats">
+        {([["all", `All (${SCENES.length})`], ...SCENE_CATS.map((c) => [c.id, c.name])] as [SceneCat | "all", string][]).map(([id, name]) => (
+          <button key={id} className={`btn sm ${cat === id ? "accent" : "ghost"}`} onClick={() => setCat(id)}>{name}</button>
+        ))}
+      </div>
+
       <Section title="Windows wallpaper">
         <div className="card form">
           <div className="muted small">
@@ -111,8 +130,11 @@ export function WallpaperView() {
             )}
           </div>
           <div className="muted small">Or use a GoalStack scene as a still picture:</div>
+          <label className="inline">
+            <input type="checkbox" checked={stillQuote} onChange={(e) => setStillQuote(e.target.checked)} /> Put today's quote on the picture
+          </label>
           <div className="win-scenes">
-            {SCENES.map((k) => (
+            {shown.map((k) => (
               <button key={k} className="btn sm" disabled={!isTauri} onClick={() => useSceneForWindows(k)} title={`Set a still of ${SCENE_LABEL[k]} as the Windows wallpaper`}>
                 {SCENE_LABEL[k]}
               </button>
@@ -138,10 +160,10 @@ export function WallpaperView() {
             </div>
             {wp.source === "scene" && (
               <div className="scene-grid">
-                {SCENES.map((k) => (
+                {shown.map((k) => (
                   <button key={k} className={`scene-tile ${wp.scene === k && !wp.byTimeOfDay ? "on" : ""}`} onClick={() => set((w) => void ((w.scene = k), (w.byTimeOfDay = false)))}>
                     <div className="scene-thumb">
-                      <Wallpaper preview forceScene={k} />
+                      <SceneThumb id={k} hue={wp.hue} />
                     </div>
                     {SCENE_LABEL[k]}
                   </button>

@@ -7,6 +7,7 @@ import { activeHabits, dayScore, dayTasks, goalsProgressForYear, habitStreak, pa
 import { logNumber, pauseTimer, resumeTimer, startFocus, stopTimer, timerRemaining, toggleDone, toggleHabit } from "../lib/actions";
 import { Bar, Check, Ring } from "../components/ui";
 import { showMain } from "../lib/platform";
+import { pickQuote } from "../lib/quotes";
 import { AlarmClock, Annoyed, Flame, Frown, GlassWater, Laugh, Meh, Minus, Moon, Plus, Smile, X } from "lucide-react";
 import { AreaIcon } from "../components/Icon";
 
@@ -20,7 +21,7 @@ export const WIDGET_INFO: Record<WidgetKind, { title: string; desc: string }> = 
   year: { title: "Year progress", desc: "Year gone vs goals done" },
   lifeweeks: { title: "Life in weeks", desc: "Your life as a grid of weeks" },
   countdown: { title: "Countdown", desc: "Days to an exam, launch or trip" },
-  quote: { title: "Quote", desc: "A line you wrote, rotating daily" },
+  quote: { title: "Quote", desc: "A quote that changes each day, from the built-in set or your own lines" },
   score: { title: "Day score", desc: "Today's score and streak" },
   water: { title: "Water", desc: "Glasses of water today" },
   mood: { title: "Mood", desc: "How you feel today, and your week" },
@@ -312,10 +313,13 @@ function Countdowns() {
 
 function Quote() {
   const s = useAppState();
-  const q = s.quotes.length ? s.quotes[Math.floor(Date.now() / 86400000) % s.quotes.length] : "Add your own lines in Settings.";
+  useNow(60000);
+  const q = pickQuote(s.quoteSettings, s.quotes);
   return (
     <W>
-      <div className="w-quote">“{q}”</div>
+      <div className="w-quote">“{q ? q.t : "Turn on quotes in Settings."}”</div>
+      {q && s.quoteSettings.hindi && q.hi && <div className="w-quote-hi">{q.hi}</div>}
+      {q?.a && q.a !== "GoalStack" && <div className="w-quote-by">{q.a}</div>}
     </W>
   );
 }

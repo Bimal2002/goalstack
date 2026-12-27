@@ -70,7 +70,7 @@ android {
 // The app's screens come from ../focusup-app (the same files as the web version).
 val copyWebApp by tasks.registering(Copy::class) {
     from(rootProject.file("../focusup-app")) {
-        include("index.html", "styles.css", "theme.css", "app.js", "theme.js", "icons.js", "plan.js", "sync.js", "noise.js", "i18n.js", "icon.svg", "vendor/**", "models/**", "sounds/**", "fonts/**")
+        include("index.html", "styles.css", "theme.css", "app.js", "theme.js", "icons.js", "plan.js", "sync.js", "noise.js", "i18n.js", "art.js", "wall.js", "icon.svg", "vendor/**", "models/**", "sounds/**", "fonts/**")
     }
     into(layout.buildDirectory.dir("generated/webapp/www"))
 }
